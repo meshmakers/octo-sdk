@@ -6,6 +6,14 @@ Notable changes of the Octo SDK. Versions come from the release pipeline; entrie
 
 ### Added
 
+- AB#9387: `ICommunicationServicesClient.DeployTriggersAsync(PipelineTriggerSelectionDto)` and
+  `UndeployTriggersAsync(PipelineTriggerSelectionDto)` send the optional trigger selection (`TriggerRtIds`, `PipelineRtId`,
+  `DataFlowRtId`, at most one) as the body of `POST PipelineTrigger/deploy|undeploy`; the parameterless members stay and
+  behave as before. Both overloads are default interface members, so existing implementations keep compiling (an empty
+  selection calls the parameterless member, a real one throws `NotSupportedException` unless overridden);
+  `CommunicationServicesClient` implements them. Obsolete like the parameterless members: the replacement is the method client
+  `RtPipelineTriggerMethodClient.DeployAllAsync` / `UndeployAllAsync` with the parameters `triggerRtIds`, `pipelineRtId`,
+  `dataFlowRtId` (System.Communication 4.21.0). New DTO `PipelineTriggerSelectionDto` in `Communication.Contracts`.
 - AB#9926 (Feature F5.3): the method client of `System.Identity/Client.SetMirrorRoles-1` (System.Identity 3.9.0), the
   roles a client hands to its mirrors in every child tenant, proven for consumers: the System.Identity test fixture,
   the recorded asset repository schema and the golden moved to 3.9.0, new recorded answers (dry run with the per-tenant

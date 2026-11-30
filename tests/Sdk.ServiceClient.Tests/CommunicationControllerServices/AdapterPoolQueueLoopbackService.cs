@@ -26,6 +26,7 @@ public sealed class AdapterPoolQueueLoopbackService : IDisposable
 {
     private readonly HttpListener _listener = new();
     private readonly List<string> _requests = [];
+    private readonly List<string> _bodies = [];
     private readonly Lock _sync = new();
     private string _body = "[]";
     private HttpStatusCode _status = HttpStatusCode.OK;
@@ -60,12 +61,25 @@ public sealed class AdapterPoolQueueLoopbackService : IDisposable
         }
     }
 
+    /// <summary>The request bodies received so far, in arrival order (empty string for none, AB#9387).</summary>
+    public IReadOnlyList<string> Bodies
+    {
+        get
+        {
+            lock (_sync)
+            {
+                return _bodies.ToArray();
+            }
+        }
+    }
+
     /// <summary>Drops recorded requests and restores the default 200/empty-array answer.</summary>
     public void Reset()
     {
         lock (_sync)
         {
             _requests.Clear();
+            _bodies.Clear();
             _status = HttpStatusCode.OK;
             _body = "[]";
         }
@@ -104,9 +118,16 @@ public sealed class AdapterPoolQueueLoopbackService : IDisposable
                 return;
             }
 
+            string requestBody;
+            using (var reader = new StreamReader(context.Request.InputStream, Encoding.UTF8))
+            {
+                requestBody = await reader.ReadToEndAsync();
+            }
+
             lock (_sync)
             {
                 _requests.Add($"{context.Request.HttpMethod} {context.Request.Url?.PathAndQuery ?? string.Empty}");
+                _bodies.Add(requestBody);
             }
 
             try

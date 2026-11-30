@@ -29,10 +29,10 @@ internal static class CommunicationMethodObsoleteMessages
     /// <summary>Replacement of <see cref="ICommunicationServicesClient.MovePipelinesToAdapterAsync" />.</summary>
     public const string MovePipelinesToAdapter = "Use RtPipelineMethodClient.MoveToAdapterAsync (once per pipeline)" + Suffix;
 
-    /// <summary>Replacement of <see cref="ICommunicationServicesClient.DeployTriggersAsync" />.</summary>
+    /// <summary>Replacement of <see cref="ICommunicationServicesClient.DeployTriggersAsync()" /> and its selection overload.</summary>
     public const string DeployTriggers = "Use RtPipelineTriggerMethodClient.DeployAllAsync" + Suffix;
 
-    /// <summary>Replacement of <see cref="ICommunicationServicesClient.UndeployTriggersAsync" />.</summary>
+    /// <summary>Replacement of <see cref="ICommunicationServicesClient.UndeployTriggersAsync()" /> and its selection overload.</summary>
     public const string UndeployTriggers = "Use RtPipelineTriggerMethodClient.UndeployAllAsync" + Suffix;
 
     /// <summary>Replacement of <see cref="ICommunicationServicesClient.DeployDeploymentSiteAsync" />.</summary>

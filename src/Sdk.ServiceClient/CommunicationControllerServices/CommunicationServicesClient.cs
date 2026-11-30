@@ -373,6 +373,30 @@ public class CommunicationServicesClient : ServiceClient, ICommunicationServices
         ValidateResponse(response);
     }
 
+    /// <inheritdoc />
+    [Obsolete(CommunicationMethodObsoleteMessages.DeployTriggers)]
+    public async Task DeployTriggersAsync(PipelineTriggerSelectionDto selection)
+    {
+        ArgumentNullException.ThrowIfNull(selection);
+        var request = new RestRequest("pipelinetrigger/deploy", Method.Post);
+        request.AddJsonBody(selection);
+
+        var response = await Client.ExecuteAsync(request);
+        ValidateResponse(response);
+    }
+
+    /// <inheritdoc />
+    [Obsolete(CommunicationMethodObsoleteMessages.UndeployTriggers)]
+    public async Task UndeployTriggersAsync(PipelineTriggerSelectionDto selection)
+    {
+        ArgumentNullException.ThrowIfNull(selection);
+        var request = new RestRequest("pipelinetrigger/undeploy", Method.Post);
+        request.AddJsonBody(selection);
+
+        var response = await Client.ExecuteAsync(request);
+        ValidateResponse(response);
+    }
+
     // ── Pools ─────────────────────────────────────────────────────────────
 
     /// <inheritdoc />
