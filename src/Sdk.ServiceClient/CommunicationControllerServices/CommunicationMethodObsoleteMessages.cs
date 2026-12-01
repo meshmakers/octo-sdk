@@ -29,11 +29,18 @@ internal static class CommunicationMethodObsoleteMessages
     /// <summary>Replacement of <see cref="ICommunicationServicesClient.MovePipelinesToAdapterAsync" />.</summary>
     public const string MovePipelinesToAdapter = "Use RtPipelineMethodClient.MoveToAdapterAsync (once per pipeline)" + Suffix;
 
-    /// <summary>Replacement of <see cref="ICommunicationServicesClient.DeployTriggersAsync()" /> and its selection overload.</summary>
-    public const string DeployTriggers = "Use RtPipelineTriggerMethodClient.DeployAllAsync" + Suffix;
+    /// <summary>
+    ///     Replacement of <see cref="ICommunicationServicesClient.DeployTriggersAsync" />. A trigger selection (AB#9387) exists
+    ///     only on the method client and needs System.Communication 4.22.0; the REST client never sends one, because a server
+    ///     before 4.22.0 would ignore it and deploy every trigger.
+    /// </summary>
+    public const string DeployTriggers = "Use RtPipelineTriggerMethodClient.DeployAllAsync" + TriggerSelectionNote + Suffix;
 
-    /// <summary>Replacement of <see cref="ICommunicationServicesClient.UndeployTriggersAsync()" /> and its selection overload.</summary>
-    public const string UndeployTriggers = "Use RtPipelineTriggerMethodClient.UndeployAllAsync" + Suffix;
+    /// <summary>Replacement of <see cref="ICommunicationServicesClient.UndeployTriggersAsync" />, see <see cref="DeployTriggers" />.</summary>
+    public const string UndeployTriggers = "Use RtPipelineTriggerMethodClient.UndeployAllAsync" + TriggerSelectionNote + Suffix;
+
+    private const string TriggerSelectionNote =
+        " (its trigger selection triggerRtIds | pipelineRtId | dataFlowRtId needs System.Communication 4.22.0)";
 
     /// <summary>Replacement of <see cref="ICommunicationServicesClient.DeployDeploymentSiteAsync" />.</summary>
     public const string DeployDeploymentSite = "Use RtDeploymentSiteMethodClient.DeployAsync" + Suffix;

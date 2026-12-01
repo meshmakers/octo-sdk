@@ -33,19 +33,13 @@ public class CommunicationRestMethodsObsoleteTests
     {
         foreach (var type in new[] { typeof(ICommunicationServicesClient), typeof(CommunicationServicesClient) })
         {
-            // AB#9387: DeployTriggersAsync / UndeployTriggersAsync have a selection overload; every overload is obsolete.
-            var overloads = type.GetMethods().Where(m => m.Name == method).ToList();
-            Assert.NotEmpty(overloads);
-            foreach (var overload in overloads)
-            {
-                var obsolete = overload.GetCustomAttribute<ObsoleteAttribute>();
+            var obsolete = type.GetMethod(method)!.GetCustomAttribute<ObsoleteAttribute>();
 
-                Assert.NotNull(obsolete);
-                Assert.False(obsolete.IsError, "the REST method keeps working during its REST window");
-                Assert.StartsWith($"Use {replacement}", obsolete.Message);
-                Assert.Contains("generated from System.Communication-[4.19,5.0)", obsolete.Message);
-                Assert.Contains("method-client-migration-guide.md", obsolete.Message);
-            }
+            Assert.NotNull(obsolete);
+            Assert.False(obsolete.IsError, "the REST method keeps working during its REST window");
+            Assert.StartsWith($"Use {replacement}", obsolete.Message);
+            Assert.Contains("generated from System.Communication-[4.19,5.0)", obsolete.Message);
+            Assert.Contains("method-client-migration-guide.md", obsolete.Message);
         }
     }
 
@@ -58,7 +52,6 @@ public class CommunicationRestMethodsObsoleteTests
         var obsolete = type.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
             .Where(m => m.GetCustomAttribute<ObsoleteAttribute>() != null)
             .Select(m => m.Name)
-            .Distinct()
             .Order(StringComparer.Ordinal)
             .ToList();
 
@@ -68,5 +61,22 @@ public class CommunicationRestMethodsObsoleteTests
             "RotateServiceAccountSecretAsync", "SetPipelineDebuggingAsync", "UndeployDataFlowAsync",
             "UndeployDeploymentSiteAsync", "UndeployTriggersAsync", "UndeployWorkloadAsync", "UpdateWorkloadChartVersionAsync"
         ], obsolete);
+    }
+
+    [Fact]
+    public void TheRestClient_HasNoTriggerSelectionOverload_SoItCanNeverFailOpenAgainstAnOlderController()
+    {
+        // AB#9387 abuse case: a selection sent as REST body to a controller before 4.22.0 is ignored and every trigger of
+        // the tenant is deployed or undeployed. The selection therefore exists only on the method client.
+        foreach (var type in new[] { typeof(ICommunicationServicesClient), typeof(CommunicationServicesClient) })
+        {
+            var withParameters = type.GetMethods()
+                .Where(m => m.Name is "DeployTriggersAsync" or "UndeployTriggersAsync")
+                .Where(m => m.GetParameters().Length > 0)
+                .Select(m => m.ToString())
+                .ToList();
+
+            Assert.Empty(withParameters);
+        }
     }
 }

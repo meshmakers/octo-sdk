@@ -177,41 +177,6 @@ public interface ICommunicationServicesClient : IServiceClient
     [Obsolete(CommunicationMethodObsoleteMessages.UndeployTriggers)]
     Task UndeployTriggersAsync();
 
-    /// <summary>
-    ///     Deploys only the selected triggers of the tenant (AB#9387): the given triggers, the triggers of one pipeline or of one
-    ///     data flow (at most one kind). Every other trigger keeps its schedule. A selection with none of its members set is
-    ///     every trigger of the tenant, as <see cref="DeployTriggersAsync()" />.
-    /// </summary>
-    /// <param name="selection">The triggers to deploy.</param>
-    /// <remarks>
-    ///     A default member, so implementations written before AB#9387 (test fakes, other clients) keep compiling:
-    ///     they answer an empty selection with <see cref="DeployTriggersAsync()" /> and refuse a real one with
-    ///     <see cref="NotSupportedException" />. <see cref="CommunicationServicesClient" /> sends the selection.
-    /// </remarks>
-    [Obsolete(CommunicationMethodObsoleteMessages.DeployTriggers)]
-    Task DeployTriggersAsync(PipelineTriggerSelectionDto selection) =>
-        IsAll(selection)
-            ? DeployTriggersAsync()
-            : throw new NotSupportedException($"{GetType().Name} does not support a trigger selection.");
-
-    /// <summary>
-    ///     Undeploys only the selected triggers of the tenant (AB#9387), see
-    ///     <see cref="DeployTriggersAsync(PipelineTriggerSelectionDto)" />.
-    /// </summary>
-    /// <param name="selection">The triggers to undeploy.</param>
-    /// <remarks>A default member, as <see cref="DeployTriggersAsync(PipelineTriggerSelectionDto)" />.</remarks>
-    [Obsolete(CommunicationMethodObsoleteMessages.UndeployTriggers)]
-    Task UndeployTriggersAsync(PipelineTriggerSelectionDto selection) =>
-        IsAll(selection)
-            ? UndeployTriggersAsync()
-            : throw new NotSupportedException($"{GetType().Name} does not support a trigger selection.");
-
-    private static bool IsAll(PipelineTriggerSelectionDto selection)
-    {
-        ArgumentNullException.ThrowIfNull(selection);
-        return selection.TriggerRtIds is null && selection.PipelineRtId is null && selection.DataFlowRtId is null;
-    }
-
     // ── Pools ─────────────────────────────────────────────────────────────
 
     /// <summary>
