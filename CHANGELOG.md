@@ -6,6 +6,11 @@ Notable changes of the Octo SDK. Versions come from the release pipeline; entrie
 
 ### Added
 
+- AB#10273: `WorkloadDeploymentStatusDto.InstalledChartVersion` (optional): the chart version helm actually installed,
+  which the Communication Operator reports after a successful deploy and the controller stores on the workload
+  (`DeployedChartVersion`), so a confirmed agent deploy records what it installed. Additive on the operator hub: an
+  older operator never sends it, an older controller ignores it.
+
 - AB#9926 (Feature F5.3): the method client of `System.Identity/Client.SetMirrorRoles-1` (System.Identity 3.9.0), the
   roles a client hands to its mirrors in every child tenant, proven for consumers: the System.Identity test fixture,
   the recorded asset repository schema and the golden moved to 3.9.0, new recorded answers (dry run with the per-tenant
