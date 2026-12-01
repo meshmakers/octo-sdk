@@ -56,9 +56,21 @@ public class ReportStoreResultDtoTests
         Assert.Null(Newtonsoft.Json.JsonConvert.DeserializeObject<ReportStoreResultDto>(json, NewtonsoftJson)!.OutputFormat);
     }
 
-    /// <summary>The answer of a report service that does not fill the id.</summary>
+    /// <summary>The answer of a report service that neither fills the id nor knows the output format.</summary>
     [Fact]
-    public void EmptyFileSystemRtId_RoundTripsAcrossBothSerializers()
+    public void AnswerWithTheZeroId_IsReadAsEmpty()
+    {
+        const string json = """{"fileSystemRtId":"000000000000000000000000","reportUri":"folder/report.pdf"}""";
+        var expected = new ReportStoreResultDto { ReportUri = "folder/report.pdf" };
+
+        AssertSame(expected, JsonSerializer.Deserialize<ReportStoreResultDto>(json, SystemTextJson)!);
+        AssertSame(expected, Newtonsoft.Json.JsonConvert.DeserializeObject<ReportStoreResultDto>(json, NewtonsoftJson)!);
+        Assert.Equal(OctoObjectId.Empty, expected.FileSystemRtId);
+        Assert.Null(expected.OutputFormat);
+    }
+
+    [Fact]
+    public void EmptyFileSystemRtId_IsAnEmptyString_AndRoundTripsAcrossBothSerializers()
     {
         var dto = new ReportStoreResultDto { ReportUri = "folder/report.pdf" };
 
@@ -68,6 +80,7 @@ public class ReportStoreResultDtoTests
                      Newtonsoft.Json.JsonConvert.SerializeObject(dto, NewtonsoftJson)
                  })
         {
+            Assert.Contains("\"fileSystemRtId\":\"\"", json, StringComparison.Ordinal);
             AssertSame(dto, JsonSerializer.Deserialize<ReportStoreResultDto>(json, SystemTextJson)!);
             AssertSame(dto, Newtonsoft.Json.JsonConvert.DeserializeObject<ReportStoreResultDto>(json, NewtonsoftJson)!);
         }

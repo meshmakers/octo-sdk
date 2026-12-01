@@ -10,7 +10,8 @@ Notable changes of the Octo SDK. Versions come from the release pipeline; entrie
   and Newtonsoft.Json) is the output format of a generated report, requested with the query parameter `outputFormat` of
   the report generation routes. `ReportStoreResultDto.OutputFormat` (nullable) confirms the rendered format; it is null
   in the answer of a report service that does not know the parameter and returned a PDF. `FileSystemRtId` (the id of the
-  stored item) can now be read with Newtonsoft.Json too; the JSON is unchanged. Additive.
+  stored item) can now be read with Newtonsoft.Json too. The JSON of a set id is unchanged; Newtonsoft.Json now writes an
+  empty id as an empty string instead of 24 zeros, as System.Text.Json does. Both forms are read as empty. Additive.
 - AB#9926 (Feature F5.3): the method client of `System.Identity/Client.SetMirrorRoles-1` (System.Identity 3.9.0), the
   roles a client hands to its mirrors in every child tenant, proven for consumers: the System.Identity test fixture,
   the recorded asset repository schema and the golden moved to 3.9.0, new recorded answers (dry run with the per-tenant
