@@ -12,7 +12,8 @@ Notable changes of the Octo SDK. Versions come from the release pipeline; entrie
   open). A selection goes through the method client `RtPipelineTriggerMethodClient.DeployAllAsync` / `UndeployAllAsync`
   with the parameters `triggerRtIds`, `pipelineRtId`, `dataFlowRtId`, generated from `System.Communication-[4.22,5.0)`;
   an older controller refuses the unknown method parameters instead. The Obsolete texts of `DeployTriggersAsync` /
-  `UndeployTriggersAsync` name that version.
+  `UndeployTriggersAsync` name the import range `System.Communication-[4.22,5.0)` for the selection, and the DTO's doc
+  comment warns that a caller sending it in its own HTTP request must check the server version first.
 - AB#9926 (Feature F5.3): the method client of `System.Identity/Client.SetMirrorRoles-1` (System.Identity 3.9.0), the
   roles a client hands to its mirrors in every child tenant, proven for consumers: the System.Identity test fixture,
   the recorded asset repository schema and the golden moved to 3.9.0, new recorded answers (dry run with the per-tenant

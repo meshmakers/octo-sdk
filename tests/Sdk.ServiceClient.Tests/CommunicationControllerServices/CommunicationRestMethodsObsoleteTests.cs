@@ -43,6 +43,24 @@ public class CommunicationRestMethodsObsoleteTests
         }
     }
 
+#pragma warning disable CS0618 // nameof of the obsolete members under test
+    [Theory]
+    [InlineData(nameof(ICommunicationServicesClient.DeployTriggersAsync))]
+    [InlineData(nameof(ICommunicationServicesClient.UndeployTriggersAsync))]
+#pragma warning restore CS0618
+    public void TriggerRestMethod_ObsoleteMessage_NamesTheImportRangeOfTheSelection(string method)
+    {
+        // AB#9387: the selection needs System.Communication 4.22.0, so the message names the import range [4.22,5.0)
+        // for it; following only the general [4.19,5.0) range would give a method client without the selection.
+        foreach (var type in new[] { typeof(ICommunicationServicesClient), typeof(CommunicationServicesClient) })
+        {
+            var obsolete = type.GetMethod(method)!.GetCustomAttribute<ObsoleteAttribute>();
+
+            Assert.NotNull(obsolete);
+            Assert.Contains("for its trigger selection triggerRtIds | pipelineRtId | dataFlowRtId import System.Communication-[4.22,5.0)", obsolete.Message);
+        }
+    }
+
     [Theory]
     [InlineData(typeof(ICommunicationServicesClient))]
     [InlineData(typeof(CommunicationServicesClient))]
