@@ -6,6 +6,12 @@ Notable changes of the Octo SDK. Versions come from the release pipeline; entrie
 
 ### Added
 
+- AB#10288: `ReportOutputFormatDto` (`Pdf`, `PdfA` = PDF/A-2b, `Xlsx`, `Docx`; serialized by name with System.Text.Json
+  and Newtonsoft.Json) is the output format of a generated report, requested with the query parameter `outputFormat` of
+  the report generation routes. `ReportStoreResultDto.OutputFormat` (nullable) confirms the rendered format; it is null
+  in the answer of a report service that does not know the parameter and returned a PDF. `FileSystemRtId` (the id of the
+  stored item) can now be read with Newtonsoft.Json too. The JSON of a set id is unchanged; Newtonsoft.Json now writes an
+  empty id as an empty string instead of 24 zeros, as System.Text.Json does. Both forms are read as empty. Additive.
 - AB#10273: `WorkloadDeploymentStatusDto.InstalledChartVersion` (optional): the chart version helm actually installed,
   which the Communication Operator reports after a successful deploy and the controller stores on the workload
   (`DeployedChartVersion`), so a confirmed agent deploy records what it installed. Additive on the operator hub: an
