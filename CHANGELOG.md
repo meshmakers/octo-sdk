@@ -12,6 +12,18 @@ Notable changes of the Octo SDK. Versions come from the release pipeline; entrie
   in the answer of a report service that does not know the parameter and returned a PDF. `FileSystemRtId` (the id of the
   stored item) can now be read with Newtonsoft.Json too. The JSON of a set id is unchanged; Newtonsoft.Json now writes an
   empty id as an empty string instead of 24 zeros, as System.Text.Json does. Both forms are read as empty. Additive.
+- AB#10273: `WorkloadDeploymentStatusDto.InstalledChartVersion` (optional): the chart version helm actually installed,
+  which the Communication Operator reports after a successful deploy and the controller stores on the workload
+  (`DeployedChartVersion`), so a confirmed agent deploy records what it installed. Additive on the operator hub: an
+  older operator never sends it, an older controller ignores it.
+- AB#9387: new DTO `PipelineTriggerSelectionDto` in `Communication.Contracts`, the optional body of the controller's
+  `POST PipelineTrigger/deploy|undeploy` (System.Communication 4.22.0). The SDK's REST client gets **no** selection
+  overload on purpose: a controller before 4.22.0 ignores the body and would act on every trigger of the tenant (fail
+  open). A selection goes through the method client `RtPipelineTriggerMethodClient.DeployAllAsync` / `UndeployAllAsync`
+  with the parameters `triggerRtIds`, `pipelineRtId`, `dataFlowRtId`, generated from `System.Communication-[4.22,5.0)`;
+  an older controller refuses the unknown method parameters instead. The Obsolete texts of `DeployTriggersAsync` /
+  `UndeployTriggersAsync` name the import range `System.Communication-[4.22,5.0)` for the selection, and the DTO's doc
+  comment warns that a caller sending it in its own HTTP request must check the server version first.
 - AB#9926 (Feature F5.3): the method client of `System.Identity/Client.SetMirrorRoles-1` (System.Identity 3.9.0), the
   roles a client hands to its mirrors in every child tenant, proven for consumers: the System.Identity test fixture,
   the recorded asset repository schema and the golden moved to 3.9.0, new recorded answers (dry run with the per-tenant

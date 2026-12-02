@@ -41,4 +41,15 @@ public record WorkloadDeploymentStatusDto
     /// success it's typically null or a short "deployed" string.
     /// </summary>
     public string? StatusMessage { get; init; }
+
+    /// <summary>
+    /// AB#10273: the chart version helm actually installed for the release
+    /// (<c>helm list</c> after a successful <c>helm upgrade --install</c>),
+    /// e.g. the version an empty <c>ChartVersion</c> ("the newest chart")
+    /// resolved to. <c>null</c> when the deploy failed, when the operator
+    /// could not read it, or from an operator that predates this field
+    /// (optional and additive: older controllers ignore it, older operators
+    /// never send it).
+    /// </summary>
+    public string? InstalledChartVersion { get; init; }
 }
