@@ -61,12 +61,16 @@ public class ReportStoreResultDtoTests
     public void AnswerWithTheZeroId_IsReadAsEmpty()
     {
         const string json = """{"fileSystemRtId":"000000000000000000000000","reportUri":"folder/report.pdf"}""";
-        var expected = new ReportStoreResultDto { ReportUri = "folder/report.pdf" };
-
-        AssertSame(expected, JsonSerializer.Deserialize<ReportStoreResultDto>(json, SystemTextJson)!);
-        AssertSame(expected, Newtonsoft.Json.JsonConvert.DeserializeObject<ReportStoreResultDto>(json, NewtonsoftJson)!);
-        Assert.Equal(OctoObjectId.Empty, expected.FileSystemRtId);
-        Assert.Null(expected.OutputFormat);
+        foreach (var read in new[]
+                 {
+                     JsonSerializer.Deserialize<ReportStoreResultDto>(json, SystemTextJson)!,
+                     Newtonsoft.Json.JsonConvert.DeserializeObject<ReportStoreResultDto>(json, NewtonsoftJson)!
+                 })
+        {
+            Assert.Equal(OctoObjectId.Empty, read.FileSystemRtId);
+            Assert.Null(read.OutputFormat);
+            Assert.Equal("folder/report.pdf", read.ReportUri);
+        }
     }
 
     [Fact]
