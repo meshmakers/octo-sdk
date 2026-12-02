@@ -6,6 +6,10 @@ Notable changes of the Octo SDK. Versions come from the release pipeline; entrie
 
 ### Added
 
+- AB#10273: `WorkloadDeploymentStatusDto.InstalledChartVersion` (optional): the chart version helm actually installed,
+  which the Communication Operator reports after a successful deploy and the controller stores on the workload
+  (`DeployedChartVersion`), so a confirmed agent deploy records what it installed. Additive on the operator hub: an
+  older operator never sends it, an older controller ignores it.
 - AB#9387: new DTO `PipelineTriggerSelectionDto` in `Communication.Contracts`, the optional body of the controller's
   `POST PipelineTrigger/deploy|undeploy` (System.Communication 4.22.0). The SDK's REST client gets **no** selection
   overload on purpose: a controller before 4.22.0 ignores the body and would act on every trigger of the tenant (fail
