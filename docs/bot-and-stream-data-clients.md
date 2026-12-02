@@ -94,8 +94,13 @@ stalls, or a slow body in 200 ms steps; every test has a timeout) and `ReadIdleT
 `GetImportJobStatus` returns `JobDto` with optional `Outcome` (`Succeeded` | `SucceededWithWarnings`, the job status stays `Succeeded`),
 `FailedArchives` (`JobFailedArchiveDto`: `ArchiveRtId`, `Reason`) and `NotCheckedRollups` (`JobNotCheckedRollupDto`: `RollupRtId`,
 `Cause` NoLiveTable|NeverActivated|SourceMissing|ArchiveFailed, `Reason`, `IsBlocking`; false only for NeverActivated). Derived `HasWarnings`
-is true for `SucceededWithWarnings`, a failed archive or a blocking rollup. All additive: an older bot leaves them `null`. Tests:
+is true for `SucceededWithWarnings`, a failed archive, a blocking rollup or an entry in `Warnings`. All additive: an older bot leaves them `null`. Tests:
 `BotServicesClientTests` (`GetImportJobStatus_*`).
+
+`Warnings` (`IReadOnlyList<string>`) carries one English text per warning of a finished job, each naming what an administrator still
+has to do (a restore whose tenant notification failed: run ClearCache for the tenant). Empty when the job has none; `null` from a bot
+that does not report it, which puts the same text into `Reason` only. A bot that fills `Warnings` keeps writing the joined text into
+`Reason` as well, so an older client still shows it. Consumers show each entry and fall back to `Reason` when `Warnings` is `null`.
 
 ## Stream Data Services Client — archive operations (obsolete)
 

@@ -6,6 +6,10 @@ Notable changes of the Octo SDK. Versions come from the release pipeline; entrie
 
 ### Added
 
+- AB#9286: `JobDto.Warnings` (optional `IReadOnlyList<string>`): one English text per warning of a finished job, each naming
+  what an administrator still has to do (a restore whose tenant notification failed: run ClearCache for the tenant).
+  `HasWarnings` is also true when it has an entry. Additive: an older bot sends no field (`null`) and keeps the text in
+  `Reason` only.
 - AB#10288: `ReportOutputFormatDto` (`Pdf`, `PdfA` = PDF/A-2b, `Xlsx`, `Docx`; serialized by name with System.Text.Json
   and Newtonsoft.Json) is the output format of a generated report, requested with the query parameter `outputFormat` of
   the report generation routes. `ReportStoreResultDto.OutputFormat` (nullable) confirms the rendered format; it is null

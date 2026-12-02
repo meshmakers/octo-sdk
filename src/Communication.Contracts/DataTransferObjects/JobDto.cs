@@ -56,12 +56,21 @@ public class JobDto
     public IReadOnlyList<JobNotCheckedRollupDto>? NotCheckedRollups { get; set; }
 
     /// <summary>
+    ///     Warnings of a finished job, one English text per entry, each naming what an administrator still has to do
+    ///     (for example a restore whose tenant notification failed: run ClearCache for the tenant). Empty when the job
+    ///     has none; <c>null</c> when the bot does not report warnings (an older bot puts the text into
+    ///     <see cref="Reason" /> only).
+    /// </summary>
+    public IReadOnlyList<string>? Warnings { get; set; }
+
+    /// <summary>
     ///     True when the job succeeded but the outcome needs attention: <see cref="Outcome" /> is
-    ///     <c>SucceededWithWarnings</c>, an archive failed or a rollup is blocked. Derived, so it also works against a bot
-    ///     that reports the lists without the outcome.
+    ///     <c>SucceededWithWarnings</c>, an archive failed, a rollup is blocked or <see cref="Warnings" /> has an entry.
+    ///     Derived, so it also works against a bot that reports the lists without the outcome.
     /// </summary>
     public bool HasWarnings => string.Equals(Outcome, "SucceededWithWarnings", StringComparison.OrdinalIgnoreCase)
                                || FailedArchives is { Count: > 0 }
+                               || Warnings is { Count: > 0 }
                                || NotCheckedRollups is { } rollups && rollups.Any(r => r.IsBlocking);
 }
 
