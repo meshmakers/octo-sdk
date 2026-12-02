@@ -50,14 +50,14 @@ public class CommunicationRestMethodsObsoleteTests
 #pragma warning restore CS0618
     public void TriggerRestMethod_ObsoleteMessage_NamesTheImportRangeOfTheSelection(string method)
     {
-        // AB#9387: the selection needs System.Communication 4.22.0, so the message names the import range [4.22,5.0)
+        // AB#9387: the selection needs System.Communication 4.24.0, so the message names the import range [4.24,5.0)
         // for it; following only the general [4.19,5.0) range would give a method client without the selection.
         foreach (var type in new[] { typeof(ICommunicationServicesClient), typeof(CommunicationServicesClient) })
         {
             var obsolete = type.GetMethod(method)!.GetCustomAttribute<ObsoleteAttribute>();
 
             Assert.NotNull(obsolete);
-            Assert.Contains("for its trigger selection triggerRtIds | pipelineRtId | dataFlowRtId import System.Communication-[4.22,5.0)", obsolete.Message);
+            Assert.Contains("for its trigger selection triggerRtIds | pipelineRtId | dataFlowRtId import System.Communication-[4.24,5.0)", obsolete.Message);
         }
     }
 
@@ -84,7 +84,7 @@ public class CommunicationRestMethodsObsoleteTests
     [Fact]
     public void TheRestClient_HasNoTriggerSelectionOverload_SoItCanNeverFailOpenAgainstAnOlderController()
     {
-        // AB#9387 abuse case: a selection sent as REST body to a controller before 4.22.0 is ignored and every trigger of
+        // AB#9387 abuse case: a selection sent as REST body to a controller before 4.24.0 is ignored and every trigger of
         // the tenant is deployed or undeployed. The selection therefore exists only on the method client.
         foreach (var type in new[] { typeof(ICommunicationServicesClient), typeof(CommunicationServicesClient) })
         {
