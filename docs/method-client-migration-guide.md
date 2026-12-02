@@ -504,7 +504,7 @@ The range column is the lowest `System.Communication` version that declares the 
 | `UpdateWorkloadChartVersionAsync` | `Rt<Workload>MethodClient.SetChartVersionAsync` | 4.18 | `Rt<Workload>` = `RtAdapter`, `RtAdapterPool` or `RtApplication`; `chartVersion` null = latest |
 | `DeployWorkloadAsync` / `UndeployWorkloadAsync` | `Rt<Workload>MethodClient.DeployAsync` / `UndeployAsync` | 4.19 | deploy returns `RtWorkloadDeployResultRecordDto` (`Warning`, REST: 200 with `warning`) |
 | `DeployDeploymentSiteAsync` / `UndeployDeploymentSiteAsync` | `RtDeploymentSiteMethodClient.DeployAsync` / `UndeployAsync` | 4.19 | |
-| `DeployTriggersAsync` / `UndeployTriggersAsync` | `RtPipelineTriggerMethodClient.DeployAllAsync` / `UndeployAllAsync` | 4.19 | static: every trigger of the tenant |
+| `DeployTriggersAsync` / `UndeployTriggersAsync` | `RtPipelineTriggerMethodClient.DeployAllAsync` / `UndeployAllAsync` | 4.19 | static: every trigger of the tenant; the optional selection `triggerRtIds` \| `pipelineRtId` \| `dataFlowRtId` (at most one) needs **4.22** (AB#9387) and exists only on the method client: import `System.Communication-[4.22,5.0)` for it. A server before 4.22.0 does not know the parameters, so never fall back to REST for a selection |
 | `CancelQueuedExecutionAsync(adapterPoolRtId, executionId)` | `RtAdapterPoolMethodClient.CancelQueuedExecutionAsync` | 4.17 | `executionId` as string |
 | `RotateServiceAccountSecretAsync` | `RtAdapterMethodClient.RotateServiceAccountSecretAsync` | 4.17 | returns `RtServiceAccountSecretRotationResultRecordDto`; never a secret |
 | — (no SDK REST method) | `RtAdapterMethodClient.DeployUpdateAsync` | 4.17 | REST `POST Adapter/deployUpdate` |
