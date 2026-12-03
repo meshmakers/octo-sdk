@@ -458,7 +458,9 @@ octo-mcp-service switched to the method clients; the message names the replaceme
 tenant-level operations (`EnableAsync`, `DisableAsync`, `SetLifecycleAsync`), `ReconfigureLogLevelAsync` and
 `SwitchServiceAccountsToImpersonationAsync` stay REST. The table below matches the obsolete messages.
 
-All methods require the role `CommunicationManagement` and the scope `octo_api`. The REST endpoints accept every
+All methods require the role `CommunicationManagement` and the scope `octo_api`; since System.Communication 4.25.0
+`SetChartVersion` and `Deploy` of the workload method clients also accept the narrow CD role `WorkloadDeployment`
+(`CommonConstants.WorkloadDeploymentRole`, AB#9894). The REST endpoints accept every
 `octo_api` caller and run such a caller without the role on their guarded direct path; `Pipeline/execute` also accepts
 the read-only scope there. The method refuses both callers with `METHOD_FORBIDDEN`, so check the role and scope of your
 client before you switch `ExecutePipelineAsync`. No result carries a secret: `RotateServiceAccountSecretAsync` stores the
@@ -556,7 +558,8 @@ if (scaled.IsError(RtAdapterPoolMethodClient.ScaleErrors.CommunicationDisabled))
 - Domain failures are declared errors in the result (table below); REST answered them with 400, 404, 409 or 422.
   Authorization (`METHOD_FORBIDDEN`), validation (`METHOD_VALIDATION_FAILED`, e.g. a negative `replicas`), an unknown target
   (`METHOD_TARGET_NOT_FOUND`) and a timeout (`METHOD_TIMEOUT`, REST 504) still throw `CkMethodCallException`.
-- The role `CommunicationManagement` is required (REST: any `octo_api` caller, see above).
+- The role `CommunicationManagement` is required (`SetChartVersion` and `Deploy` also accept `WorkloadDeployment` since
+  System.Communication 4.25.0; REST: any `octo_api` caller, see above).
 - Each method has a timeout (pipeline execute 30 s, workload deploy 90 s, site undeploy and trigger deploy 120 s, ...); REST
   had none before the facades.
 - Every call writes one method audit event; a move of several pipelines is one call per pipeline.
