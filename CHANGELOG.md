@@ -10,6 +10,10 @@ Notable changes of the Octo SDK. Versions come from the release pipeline; entrie
   what an administrator still has to do (a restore whose tenant notification failed: run ClearCache for the tenant).
   `HasWarnings` is also true when it has an entry. Additive: an older bot sends no field (`null`) and keeps the text in
   `Reason` only.
+- AB#9894 (Feature F5.3): `CommonConstants.WorkloadDeploymentRole` (`WorkloadDeployment`), the narrow built-in role of the
+  CD clients. System.Communication 4.25.0 admits it on `DeployableWorkload.SetChartVersion-1` and `Deploy-1` only (in
+  addition to `CommunicationManagement`); `System.Identity.Bootstrap` 1.13.0 seeds it for the group `TenantOwners`.
+  Additive.
 - AB#10288: `ReportOutputFormatDto` (`Pdf`, `PdfA` = PDF/A-2b, `Xlsx`, `Docx`; serialized by name with System.Text.Json
   and Newtonsoft.Json) is the output format of a generated report, requested with the query parameter `outputFormat` of
   the report generation routes. `ReportStoreResultDto.OutputFormat` (nullable) confirms the rendered format; it is null
