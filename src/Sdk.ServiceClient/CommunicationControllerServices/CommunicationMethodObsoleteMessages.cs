@@ -5,7 +5,7 @@ namespace Meshmakers.Octo.Sdk.ServiceClient.CommunicationControllerServices;
 ///     <see cref="ICommunicationServicesClient" /> that the CK methods of <c>System.Communication</c> (4.17.0 - 4.19.0)
 ///     replace. The replacement is the method client a consumer generates from <c>System.Communication-[4.19,5.0)</c>
 ///     (<c>construction-kits.yaml</c>, together with <c>System-[2.7,3.0)</c>); the trigger selection of
-///     <see cref="DeployTriggers" /> and <see cref="UndeployTriggers" /> (AB#9387) needs <c>System.Communication-[4.22,5.0)</c>; see
+///     <see cref="DeployTriggers" /> and <see cref="UndeployTriggers" /> (AB#9387) needs <c>System.Communication-[4.24,5.0)</c>; see
 ///     <c>docs/method-client-migration-guide.md</c>, "Communication wave 3". The REST methods keep working during their
 ///     REST window. A workload method is called on the client of the workload's concrete type
 ///     (<c>RtAdapterMethodClient</c>, <c>RtAdapterPoolMethodClient</c> or <c>RtApplicationMethodClient</c>).
@@ -32,8 +32,8 @@ internal static class CommunicationMethodObsoleteMessages
 
     /// <summary>
     ///     Replacement of <see cref="ICommunicationServicesClient.DeployTriggersAsync" />. A trigger selection (AB#9387) exists
-    ///     only on the method client and needs System.Communication 4.22.0; the REST client never sends one, because a server
-    ///     before 4.22.0 would ignore it and deploy every trigger.
+    ///     only on the method client and needs System.Communication 4.24.0; the REST client never sends one, because a server
+    ///     before 4.24.0 would ignore it and deploy every trigger.
     /// </summary>
     public const string DeployTriggers = "Use RtPipelineTriggerMethodClient.DeployAllAsync" + TriggerSelectionNote + Suffix;
 
@@ -41,7 +41,7 @@ internal static class CommunicationMethodObsoleteMessages
     public const string UndeployTriggers = "Use RtPipelineTriggerMethodClient.UndeployAllAsync" + TriggerSelectionNote + Suffix;
 
     private const string TriggerSelectionNote =
-        " (for its trigger selection triggerRtIds | pipelineRtId | dataFlowRtId import System.Communication-[4.22,5.0); a controller before 4.22.0 has no selection)";
+        " (for its trigger selection triggerRtIds | pipelineRtId | dataFlowRtId import System.Communication-[4.24,5.0); a controller before 4.24.0 has no selection)";
 
     /// <summary>Replacement of <see cref="ICommunicationServicesClient.DeployDeploymentSiteAsync" />.</summary>
     public const string DeployDeploymentSite = "Use RtDeploymentSiteMethodClient.DeployAsync" + Suffix;
