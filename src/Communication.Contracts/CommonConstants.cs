@@ -76,9 +76,9 @@ public static class CommonConstants
 
     /// <summary>
     ///     Narrow tenant role of the CD clients (AB#9894): admitted only by the System.Communication methods
-    ///     <c>DeployableWorkload.SetChartVersion-1</c> and <c>Deploy-1</c> (System.Communication 4.25.0, in addition to
+    ///     <c>DeployableWorkload.SetChartVersion-1</c> and <c>Deploy-1</c> (System.Communication 4.26.0, in addition to
     ///     <see cref="CommunicationManagementRole" />) and by the communication controller's two REST endpoints of the same
-    ///     operations. Seeded by <c>System.Identity.Bootstrap</c> 1.13.0; held by the group <c>TenantOwners</c>.
+    ///     operations. Seeded by <c>System.Identity.Bootstrap</c> 1.14.0; held by the group <c>TenantOwners</c>.
     /// </summary>
     public const string WorkloadDeploymentRole = "WorkloadDeployment";
 
