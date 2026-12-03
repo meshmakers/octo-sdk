@@ -57,9 +57,9 @@ public class JobDto
 
     /// <summary>
     ///     Warnings of a finished job, one English text per entry, each naming what an administrator still has to do
-    ///     (for example a restore whose tenant notification failed: run ClearCache for the tenant). Empty when the job
-    ///     has none; <c>null</c> when the bot does not report warnings (an older bot puts the text into
-    ///     <see cref="Reason" /> only).
+    ///     (for example a restore whose tenant notification failed: run ClearCache for the tenant). Empty when the bot
+    ///     reports warnings for the job and there are none; <c>null</c> when it does not report them for the job (for
+    ///     example a job that is no restore, or an older bot, which puts the text into <see cref="Reason" /> only).
     /// </summary>
     public IReadOnlyList<string>? Warnings { get; set; }
 
