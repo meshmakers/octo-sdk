@@ -6,6 +6,10 @@ Notable changes of the Octo SDK. Versions come from the release pipeline; entrie
 
 ### Added
 
+- AB#9286: `JobDto.Warnings` (optional `IReadOnlyList<string>`): one English text per warning of a finished job, each naming
+  what an administrator still has to do (a restore whose tenant notification failed: run ClearCache for the tenant).
+  `HasWarnings` is also true when it has an entry. Additive: an older bot sends no field (`null`) and keeps the text in
+  `Reason` only.
 - AB#9894 (Feature F5.3): `CommonConstants.WorkloadDeploymentRole` (`WorkloadDeployment`), the narrow built-in role of the
   CD clients. System.Communication 4.25.0 admits it on `DeployableWorkload.SetChartVersion-1` and `Deploy-1` only (in
   addition to `CommunicationManagement`); `System.Identity.Bootstrap` 1.13.0 seeds it for the group `TenantOwners`.

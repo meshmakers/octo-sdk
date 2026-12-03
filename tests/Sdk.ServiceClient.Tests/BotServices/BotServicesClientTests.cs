@@ -533,6 +533,59 @@ public class BotServicesClientTests : IClassFixture<LoopbackHttpService>
     }
 
     [Fact]
+    public async Task GetImportJobStatus_ReadsEachWarning()
+    {
+        _service.RespondWith("/system/v1/jobs", 200,
+            """
+            {"id":"job-1","status":"Succeeded","outcome":"SucceededWithWarnings",
+             "reason":"First warning. Second warning.",
+             "warnings":["First warning.","Second warning."]}
+            """);
+        var client = CreateClient(_service.BaseUrl);
+
+        var job = await client.GetImportJobStatus("job-1");
+
+        Assert.Equal(["First warning.", "Second warning."], job.Warnings);
+        Assert.True(job.HasWarnings);
+    }
+
+    [Fact]
+    public async Task GetImportJobStatus_JobWithoutWarnings_HasAnEmptyList()
+    {
+        _service.RespondWith("/system/v1/jobs", 200,
+            """{"id":"job-1","status":"Succeeded","outcome":"Succeeded","warnings":[]}""");
+        var client = CreateClient(_service.BaseUrl);
+
+        var job = await client.GetImportJobStatus("job-1");
+
+        Assert.NotNull(job.Warnings);
+        Assert.Empty(job.Warnings);
+        Assert.False(job.HasWarnings);
+    }
+
+    [Fact]
+    public async Task GetImportJobStatus_OlderBotWithoutWarningsField_KeepsTheReasonAndNullWarnings()
+    {
+        _service.RespondWith("/system/v1/jobs", 200,
+            """{"id":"job-1","status":"Succeeded","outcome":"SucceededWithWarnings","reason":"Run ClearCache."}""");
+        var client = CreateClient(_service.BaseUrl);
+
+        var job = await client.GetImportJobStatus("job-1");
+
+        Assert.Null(job.Warnings);
+        Assert.Equal("Run ClearCache.", job.Reason);
+        Assert.True(job.HasWarnings);
+    }
+
+    [Fact]
+    public void JobDto_WarningsWithoutOutcome_HasWarnings()
+    {
+        var job = new JobDto { Status = "Succeeded", Warnings = ["Run ClearCache."] };
+
+        Assert.True(job.HasWarnings);
+    }
+
+    [Fact]
     public void JobDto_OnlyInformationalNotChecked_HasNoWarnings()
     {
         var job = new JobDto
