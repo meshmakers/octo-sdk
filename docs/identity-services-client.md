@@ -46,10 +46,13 @@ logs capture URLs):
 | Method | Request | Body DTO (`Communication.Contracts`) |
 |--------|---------|--------------------------------------|
 | `ResetPassword(userName, password)` | `POST users/ResetPassword` | `UserPasswordResetDto { userName, password }` |
-| `DeleteApiSecretClient` / `DeleteApiSecretApiResource(id, storedValue)` | `POST apiSecrets/{client\|apiResource}/{id}/delete` | `ApiSecretReferenceDto { valueEncrypted }` |
-| `GetApiSecretForClient` / `GetApiSecretForApiResource(id, storedValue)` | `POST apiSecrets/{client\|apiResource}/{id}/lookup` | `ApiSecretReferenceDto { valueEncrypted }` |
+| `DeleteApiSecretClient` / `DeleteApiSecretApiResource(id, secretValue)` | `POST apiSecrets/{client\|apiResource}/{id}/delete` | `ApiSecretReferenceDto { handle }` or `{ valueEncrypted }` |
+| `GetApiSecretForClient` / `GetApiSecretForApiResource(id, secretValue)` | `POST apiSecrets/{client\|apiResource}/{id}/lookup` | `ApiSecretReferenceDto { handle }` or `{ valueEncrypted }` |
 
-`storedValue` is the stored hash (`ApiSecretDto.ValueEncrypted`), no longer Base64-encoded again. The identity service refuses the
+`secretValue` is the handle of the secret (`ApiSecretDto.Handle`, prefix `osh1.`), which the client sends as `handle`; any other
+value (the deprecated stored value or the clear text) goes as `valueEncrypted`. The identity service lists secrets with a handle
+and a `Type` and no longer returns the stored value (`ApiSecretDto.ValueEncrypted` stays null); a handle is valid for one hour,
+list again for a fresh one. The identity service refuses the
 former reset query form (`?userName=&password=`) with 400; the former secret path variants (`DELETE`/`GET .../{base64(hash)}`) stay
 there for one release. **Compatibility:** these methods need an identity service with the credentials-in-body change — an older one answers the body form
 with 400 (reset) or 405 (secret delete/lookup). Both DTOs override `ToString()` without the value.

@@ -4,6 +4,13 @@ Notable changes of the Octo SDK. Versions come from the release pipeline; entrie
 
 ## Unreleased
 
+### Security
+
+- `ApiSecretDto.Handle` and `ApiSecretDto.Type`: the identity service names a client or API resource secret by an opaque
+  handle and no longer returns the stored value (`ValueEncrypted` is now nullable and stays null from such a service).
+  `ApiSecretReferenceDto.Handle` is new; the lookup and delete calls send a handle (prefix `osh1.`) as `handle`, any other
+  value as `valueEncrypted` as before. Additive on the wire.
+
 ### Added
 
 - AB#9286: `JobDto.Warnings` (optional `IReadOnlyList<string>`): one English text per warning of a finished job, each naming

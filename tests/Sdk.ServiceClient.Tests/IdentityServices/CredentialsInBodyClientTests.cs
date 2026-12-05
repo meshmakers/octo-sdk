@@ -176,17 +176,70 @@ public sealed class CredentialsInBodyClientTests : IDisposable
         AssertStoredValueOnlyInBody();
     }
 
+    [Theory]
+    [InlineData("client", "my-client")]
+    [InlineData("apiResource", "my-resource")]
+    public async Task GetApiSecret_ByHandle_SendsTheHandleInTheHandleField_AndReadsHandleAndType(string kind, string owner)
+    {
+        var handle = "osh1." + Guid.NewGuid().ToString("N");
+        var fresh = "osh1." + Guid.NewGuid().ToString("N");
+        _responseJson = JsonSerializer.Serialize(new { handle = fresh, type = "SharedSecret", description = "d" });
+        var client = CreateClient();
+
+        var secret = kind == "client"
+            ? await client.GetApiSecretForClient(owner, handle)
+            : await client.GetApiSecretForApiResource(owner, handle);
+
+        Assert.Equal("POST", _method);
+        Assert.Equal($"/customer/v1/apiSecrets/{kind}/{owner}/lookup", _pathAndQuery);
+        Assert.DoesNotContain(handle, Uri.UnescapeDataString(_pathAndQuery!));
+        using (var body = JsonDocument.Parse(_body!))
+        {
+            Assert.Equal(handle, body.RootElement.GetProperty("handle").GetString());
+            Assert.False(body.RootElement.TryGetProperty("valueEncrypted", out var value) &&
+                         value.ValueKind == JsonValueKind.String, "a handle is not sent as the stored value");
+        }
+
+        Assert.Equal(fresh, secret.Handle);
+        Assert.Equal("SharedSecret", secret.Type);
+        Assert.Null(secret.ValueEncrypted);
+    }
+
+    [Theory]
+    [InlineData("client", "my-client")]
+    [InlineData("apiResource", "my-resource")]
+    public async Task DeleteApiSecret_ByHandle_SendsTheHandleInTheBody(string kind, string owner)
+    {
+        var handle = "osh1." + Guid.NewGuid().ToString("N");
+        var client = CreateClient();
+#pragma warning disable CS0618 // the obsolete REST method keeps calling REST during its REST window
+        if (kind == "client")
+        {
+            await client.DeleteApiSecretClient(owner, handle);
+        }
+        else
+        {
+            await client.DeleteApiSecretApiResource(owner, handle);
+        }
+#pragma warning restore CS0618
+
+        Assert.Equal($"/customer/v1/apiSecrets/{kind}/{owner}/delete", _pathAndQuery);
+        using var body = JsonDocument.Parse(_body!);
+        Assert.Equal(handle, body.RootElement.GetProperty("handle").GetString());
+    }
+
     [Fact]
     public void RequestDtos_ToString_NeverCarriesTheValue()
     {
         var reset = new Meshmakers.Octo.Communication.Contracts.DataTransferObjects.UserPasswordResetDto
             { UserName = "alice", Password = _password };
         var reference = new Meshmakers.Octo.Communication.Contracts.DataTransferObjects.ApiSecretReferenceDto
-            { ValueEncrypted = _storedHash };
+            { ValueEncrypted = _storedHash, Handle = "osh1.handle-" + _storedHash };
 
         Assert.DoesNotContain(_password, reset.ToString());
         Assert.Contains("alice", reset.ToString());
         Assert.DoesNotContain(_storedHash, reference.ToString());
+        Assert.DoesNotContain("osh1.", reference.ToString());
     }
 
     private void AssertStoredValueOnlyInBody()

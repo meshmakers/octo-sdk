@@ -232,54 +232,66 @@ public interface IIdentityServicesClient : IServiceClient
     Task CreateApiScope(ApiScopeDto apiScopeDto);
 
     /// <summary>
-    ///     Deletes an api secret of a client (<c>POST apiSecrets/client/{clientId}/delete</c>, stored value in the body;
-    ///     requires an identity service with AB#8008).
+    ///     Deletes an api secret of a client (<c>POST apiSecrets/client/{clientId}/delete</c>, secret reference in the body).
     /// </summary>
     /// <param name="clientId">The client id of the secret</param>
-    /// <param name="secretValue">The stored value of the secret (<see cref="ApiSecretDto.ValueEncrypted" />)</param>
+    /// <param name="secretValue">
+    ///     The handle of the secret (<see cref="ApiSecretDto.Handle" />, from the list of secrets); deprecated: the stored
+    ///     value or the clear text
+    /// </param>
     /// <returns></returns>
     [Obsolete(IdentityMethodObsoleteMessages.DeleteApiSecretClient)]
     Task DeleteApiSecretClient(string clientId, string secretValue);
 
     /// <summary>
-    ///     Deletes an api secret of a api resource (<c>POST apiSecrets/apiResource/{name}/delete</c>, stored value in the
-    ///     body; requires an identity service with AB#8008).
+    ///     Deletes an api secret of a api resource (<c>POST apiSecrets/apiResource/{name}/delete</c>, secret reference in the
+    ///     body).
     /// </summary>
     /// <param name="apiResourceName">The name of the API resource</param>
-    /// <param name="secretValue">The stored value of the secret (<see cref="ApiSecretDto.ValueEncrypted" />)</param>
+    /// <param name="secretValue">
+    ///     The handle of the secret (<see cref="ApiSecretDto.Handle" />, from the list of secrets); deprecated: the stored
+    ///     value or the clear text
+    /// </param>
     /// <returns></returns>
     [Obsolete(IdentityMethodObsoleteMessages.DeleteApiSecretApiResource)]
     Task DeleteApiSecretApiResource(string apiResourceName, string secretValue);
 
     /// <summary>
-    ///     Gets a list of api secrets for a client.
+    ///     Gets the secrets of a client: metadata and a handle per secret (<see cref="ApiSecretDto.Handle" />), never the
+    ///     stored value.
     /// </summary>
-    /// <param name="clientId"></param>
+    /// <param name="clientId">The identifier of the client</param>
     /// <returns></returns>
     Task<IEnumerable<ApiSecretDto>> GetApiSecretsForClient(string clientId);
 
     /// <summary>
-    ///     Gets a api secret for a client (<c>POST apiSecrets/client/{clientId}/lookup</c>, stored value in the body;
-    ///     requires an identity service with AB#8008).
+    ///     Gets a api secret for a client (<c>POST apiSecrets/client/{clientId}/lookup</c>, secret reference in the body).
     /// </summary>
     /// <param name="clientId">The identifier of the client</param>
-    /// <param name="secretValue">The stored value of the secret (<see cref="ApiSecretDto.ValueEncrypted" />)</param>
+    /// <param name="secretValue">
+    ///     The handle of the secret (<see cref="ApiSecretDto.Handle" />, from the list of secrets); deprecated: the stored
+    ///     value or the clear text
+    /// </param>
     /// <returns></returns>
     Task<ApiSecretDto> GetApiSecretForClient(string clientId, string secretValue);
 
     /// <summary>
-    ///     Gets a list of api secrets for a api resource.
+    ///     Gets the secrets of an API resource: metadata and a handle per secret (<see cref="ApiSecretDto.Handle" />), never
+    ///     the stored value.
     /// </summary>
     /// <param name="apiResourceName">Name of API resource</param>
     /// <returns></returns>
     Task<IEnumerable<ApiSecretDto>> GetApiSecretsForApiResource(string apiResourceName);
 
     /// <summary>
-    ///     Gets a api secret for a api resource (<c>POST apiSecrets/apiResource/{name}/lookup</c>, stored value in the
-    ///     body; requires an identity service with AB#8008).
+    ///     Gets a api secret for a api resource (<c>POST apiSecrets/apiResource/{name}/lookup</c>, secret reference in the
+    ///     body).
     /// </summary>
     /// <param name="apiResourceName">Name of API resource</param>
-    /// <param name="secretValue">The stored value of the secret (<see cref="ApiSecretDto.ValueEncrypted" />)</param>
+    /// <param name="secretValue">
+    ///     The handle of the secret (<see cref="ApiSecretDto.Handle" />, from the list of secrets); deprecated: the stored
+    ///     value or the clear text
+    /// </param>
     /// <returns></returns>
     Task<ApiSecretDto> GetApiSecretForApiResource(string apiResourceName, string secretValue);
 

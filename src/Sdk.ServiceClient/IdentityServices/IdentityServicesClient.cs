@@ -471,7 +471,7 @@ public class IdentityServicesClient : ServiceClient, IIdentityServicesClient
         // The stored value travels in the body, never in the URL path (AB#8008).
         var request = new RestRequest("apiSecrets/client/{clientId}/delete", Method.Post);
         request.AddUrlSegment("clientId", clientId);
-        request.AddJsonBody(new ApiSecretReferenceDto { ValueEncrypted = secretValue });
+        request.AddJsonBody(SecretReference(secretValue));
 
         var response = await Client.ExecuteAsync(request);
         ValidateResponse(response);
@@ -486,7 +486,7 @@ public class IdentityServicesClient : ServiceClient, IIdentityServicesClient
 
         var request = new RestRequest("apiSecrets/apiResource/{apiResourceName}/delete", Method.Post);
         request.AddUrlSegment("apiResourceName", apiResourceName);
-        request.AddJsonBody(new ApiSecretReferenceDto { ValueEncrypted = secretValue });
+        request.AddJsonBody(SecretReference(secretValue));
 
         var response = await Client.ExecuteAsync(request);
         ValidateResponse(response);
@@ -514,7 +514,7 @@ public class IdentityServicesClient : ServiceClient, IIdentityServicesClient
 
         var request = new RestRequest("apiSecrets/client/{clientId}/lookup", Method.Post);
         request.AddUrlSegment("clientId", clientId);
-        request.AddJsonBody(new ApiSecretReferenceDto { ValueEncrypted = secretValue });
+        request.AddJsonBody(SecretReference(secretValue));
 
         var response = await Client.ExecuteAsync<ApiSecretDto>(request);
         ValidateResponse(response);
@@ -544,7 +544,7 @@ public class IdentityServicesClient : ServiceClient, IIdentityServicesClient
 
         var request = new RestRequest("apiSecrets/apiResource/{apiResourceName}/lookup", Method.Post);
         request.AddUrlSegment("apiResourceName", apiResourceName);
-        request.AddJsonBody(new ApiSecretReferenceDto { ValueEncrypted = secretValue });
+        request.AddJsonBody(SecretReference(secretValue));
 
         var response = await Client.ExecuteAsync<ApiSecretDto>(request);
         ValidateResponse(response);
@@ -1355,4 +1355,16 @@ public class IdentityServicesClient : ServiceClient, IIdentityServicesClient
         var response = await Client.ExecuteAsync(request);
         ValidateResponse(response);
     }
+
+    /// <summary>
+    ///     The body that names a secret: a handle of the identity service goes into <c>handle</c>, anything else (the
+    ///     deprecated stored value or clear text) into <c>valueEncrypted</c>.
+    /// </summary>
+    private static ApiSecretReferenceDto SecretReference(string secretValue) =>
+        secretValue.StartsWith(ApiSecretHandlePrefix, StringComparison.Ordinal)
+            ? new ApiSecretReferenceDto { Handle = secretValue }
+            : new ApiSecretReferenceDto { ValueEncrypted = secretValue };
+
+    /// <summary>The prefix of the secret handles the identity service issues.</summary>
+    internal const string ApiSecretHandlePrefix = "osh1.";
 }
