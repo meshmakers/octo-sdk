@@ -237,7 +237,7 @@ public interface IIdentityServicesClient : IServiceClient
     /// <param name="clientId">The client id of the secret</param>
     /// <param name="secretValue">
     ///     The handle of the secret (<see cref="ApiSecretDto.Handle" />, from the list of secrets); deprecated: the stored
-    ///     value or the clear text
+    ///     value, or the clear text (only identity services that issue handles accept the clear text)
     /// </param>
     /// <returns></returns>
     [Obsolete(IdentityMethodObsoleteMessages.DeleteApiSecretClient)]
@@ -250,7 +250,7 @@ public interface IIdentityServicesClient : IServiceClient
     /// <param name="apiResourceName">The name of the API resource</param>
     /// <param name="secretValue">
     ///     The handle of the secret (<see cref="ApiSecretDto.Handle" />, from the list of secrets); deprecated: the stored
-    ///     value or the clear text
+    ///     value, or the clear text (only identity services that issue handles accept the clear text)
     /// </param>
     /// <returns></returns>
     [Obsolete(IdentityMethodObsoleteMessages.DeleteApiSecretApiResource)]
@@ -270,7 +270,7 @@ public interface IIdentityServicesClient : IServiceClient
     /// <param name="clientId">The identifier of the client</param>
     /// <param name="secretValue">
     ///     The handle of the secret (<see cref="ApiSecretDto.Handle" />, from the list of secrets); deprecated: the stored
-    ///     value or the clear text
+    ///     value, or the clear text (only identity services that issue handles accept the clear text)
     /// </param>
     /// <returns></returns>
     Task<ApiSecretDto> GetApiSecretForClient(string clientId, string secretValue);
@@ -290,7 +290,7 @@ public interface IIdentityServicesClient : IServiceClient
     /// <param name="apiResourceName">Name of API resource</param>
     /// <param name="secretValue">
     ///     The handle of the secret (<see cref="ApiSecretDto.Handle" />, from the list of secrets); deprecated: the stored
-    ///     value or the clear text
+    ///     value, or the clear text (only identity services that issue handles accept the clear text)
     /// </param>
     /// <returns></returns>
     Task<ApiSecretDto> GetApiSecretForApiResource(string apiResourceName, string secretValue);

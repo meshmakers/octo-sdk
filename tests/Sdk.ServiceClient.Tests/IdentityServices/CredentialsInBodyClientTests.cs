@@ -228,6 +228,34 @@ public sealed class CredentialsInBodyClientTests : IDisposable
         Assert.Equal(handle, body.RootElement.GetProperty("handle").GetString());
     }
 
+    [Theory]
+    [InlineData("client", "my-client")]
+    [InlineData("apiResource", "my-resource")]
+    public async Task UpdateApiSecret_WithAListedSecret_PutsItsHandleInTheBody(string kind, string owner)
+    {
+        var handle = "osh1." + Guid.NewGuid().ToString("N");
+        var client = CreateClient();
+        var listed = new Meshmakers.Octo.Communication.Contracts.DataTransferObjects.ApiSecretDto
+            { Handle = handle, Type = "SharedSecret", Description = "renamed" };
+#pragma warning disable CS0618 // the obsolete REST method keeps calling REST during its REST window
+        if (kind == "client")
+        {
+            await client.UpdateApiSecretClient(owner, listed);
+        }
+        else
+        {
+            await client.UpdateApiSecretApiResource(owner, listed);
+        }
+#pragma warning restore CS0618
+
+        Assert.Equal("PUT", _method);
+        Assert.Equal($"/customer/v1/apiSecrets/{kind}/{owner}", _pathAndQuery);
+        Assert.DoesNotContain(handle, Uri.UnescapeDataString(_pathAndQuery!));
+        using var body = JsonDocument.Parse(_body!);
+        Assert.Equal(handle, body.RootElement.GetProperty("handle").GetString());
+        Assert.Equal("renamed", body.RootElement.GetProperty("description").GetString());
+    }
+
     [Fact]
     public void RequestDtos_ToString_NeverCarriesTheValue()
     {

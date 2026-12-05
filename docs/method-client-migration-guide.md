@@ -306,8 +306,8 @@ message names the same range.
 | `ApplyClientOverlay` | `ApplyOverlayUrisAsync` | 3.3 | returns `RtClientOverlayUrisResultRecordDto` |
 | `CleanOverlayEntries` | `CleanOverlayEntriesAsync` | 3.3 | static; returns `RtClientOverlayCleanResultRecordDto` |
 | `CreateApiSecretForClient` | `RtClientMethodClient.AddSecretAsync` † | 3.4 | returns the generated secret (`string`, shown once) instead of `ApiSecretDto` |
-| `UpdateApiSecretClient` | `UpdateSecretAsync` † | 3.4 | `secretValue` = the stored value or its clear text |
-| `DeleteApiSecretClient` | `RemoveSecretAsync` † | 3.4 | |
+| `UpdateApiSecretClient` | `UpdateSecretAsync` † | 3.4 | `secretValue` = the handle (`ApiSecretDto.Handle`) or the clear text; deprecated: the stored value |
+| `DeleteApiSecretClient` | `RemoveSecretAsync` † | 3.4 | `secretValue` as for `UpdateSecretAsync` |
 | `ProvisionClientInExistingTenants` | `ProvisionMirrorsAsync` | 3.5 | returns `RtClientMirrorBackfillResultRecordDto` |
 | `ProvisionClientInTenant` | `ProvisionMirrorInTenantAsync` | 3.5 | returns `RtClientMirrorProvisionResultRecordDto` |
 | `UnprovisionClientFromTenant` | `RemoveMirrorAsync` | 3.5 | |

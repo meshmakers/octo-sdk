@@ -50,7 +50,8 @@ logs capture URLs):
 | `GetApiSecretForClient` / `GetApiSecretForApiResource(id, secretValue)` | `POST apiSecrets/{client\|apiResource}/{id}/lookup` | `ApiSecretReferenceDto { handle }` or `{ valueEncrypted }` |
 
 `secretValue` is the handle of the secret (`ApiSecretDto.Handle`, prefix `osh1.`), which the client sends as `handle`; any other
-value (the deprecated stored value or the clear text) goes as `valueEncrypted`. The identity service lists secrets with a handle
+value (the deprecated stored value, or the clear text, which only identity services that issue handles accept) goes as
+`valueEncrypted`. The identity service lists secrets with a handle
 and a `Type` and no longer returns the stored value (`ApiSecretDto.ValueEncrypted` stays null); a handle is valid for one hour,
 list again for a fresh one. The identity service refuses the
 former reset query form (`?userName=&password=`) with 400; the former secret path variants (`DELETE`/`GET .../{base64(hash)}`) stay
