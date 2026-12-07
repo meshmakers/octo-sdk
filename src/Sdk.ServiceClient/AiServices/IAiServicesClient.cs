@@ -23,26 +23,14 @@ public interface IAiServicesClient : IServiceClient
     Task DisableAsync(string tenantId);
 
     /// <summary>
-    ///     Redeems a one-time credential ticket and persists the freshly minted Anthropic
-    ///     subscription tokens on the server. Anonymous: the ticket code is the auth
-    ///     artefact, so the bastion CLI does NOT need an OctoMesh user session — the
-    ///     <see cref="AiServicesClient" /> implementation bypasses the bearer header for
-    ///     this call. Idempotency: a ticket can be redeemed exactly once; subsequent
-    ///     attempts surface as a non-success response with HTTP 400 / 410.
+    ///     Registers the Claude subscription credential of the route tenant in its full shape
+    ///     (<c>POST {tenantId}/v1/credentials/register</c>) and returns the new lease snapshot. Requires an
+    ///     authenticated tenant-scoped client (<see cref="AiServiceClientOptions.TenantId" /> must be set);
+    ///     the bearer token needs the <c>octo_api</c> scope. A second call replaces the lease and raises its
+    ///     generation. The tokens travel only in the request body; the response carries no secret.
     /// </summary>
-    /// <param name="tenantId">Tenant the ticket was issued for.</param>
-    /// <param name="code">One-time code shown by the admin's Refinery Studio modal.</param>
-    /// <param name="accessToken">Plaintext Anthropic access token.</param>
-    /// <param name="refreshToken">Plaintext Anthropic refresh token.</param>
-    /// <param name="accessExpiresAt">UTC expiry of the access token.</param>
-    /// <param name="refreshExpiresAt">UTC expiry of the refresh token.</param>
-    Task<CredentialsStatusDto> RedeemTicketAsync(
-        string tenantId,
-        string code,
-        string accessToken,
-        string refreshToken,
-        DateTime accessExpiresAt,
-        DateTime refreshExpiresAt);
+    /// <param name="request">The credential in full shape.</param>
+    Task<CredentialsStatusDto> RegisterCredentialsAsync(RegisterCredentialsRequestDto request);
 
     /// <summary>
     ///     Returns the current lease snapshot for the route tenant. Returns a DTO with

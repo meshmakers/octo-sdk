@@ -6,6 +6,11 @@ Notable changes of the Octo SDK. Versions come from the release pipeline; entrie
 
 ### Added
 
+- AB#10676: `IAiServicesClient.RegisterCredentialsAsync(RegisterCredentialsRequestDto)` posts a Claude subscription
+  credential in full shape (access and refresh token, both expiries, comma-separated scopes, subscription type, rate-limit
+  tier, trusted-device token) to `POST {tenantId}/v1/credentials/register` with the client's bearer token and returns the
+  lease snapshot. `RegisterCredentialsRequestDto.ToString()` prints no secret. Used by octo-cli `RegisterAiCredentials`.
+
 - AB#9286: `JobDto.Warnings` (optional `IReadOnlyList<string>`): one English text per warning of a finished job, each naming
   what an administrator still has to do (a restore whose tenant notification failed: run ClearCache for the tenant).
   `HasWarnings` is also true when it has an entry. Additive: an older bot sends no field (`null`) and keeps the text in
@@ -116,6 +121,12 @@ Notable changes of the Octo SDK. Versions come from the release pipeline; entrie
   - **Behaviour change:** `UninstallBlueprintAsync` (and the dry run) return a 409 "blocked by dependents" as a result with
     `Success = false` and `BlockingDependents` instead of throwing `ServiceClientResultException`, so callers can name the
     dependents (octo-cli's `--cascade` hint never ran before).
+
+### Removed
+
+- AB#10676: `IAiServicesClient.RedeemTicketAsync` (and its implementation). The one-time credential ticket path is gone
+  in the AI service; a credential is registered with `RegisterCredentialsAsync` by a logged-in user. **Breaking** for
+  callers of the removed method (only octo-cli's `RedeemAiTicket`, removed in the same Feature).
 
 ### Deprecated
 
