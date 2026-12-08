@@ -22,7 +22,7 @@ namespace Sdk.ServiceClient.Tests.BotServices;
 ///     <para>
 ///         The endpoint is a raw <see cref="TcpListener" /> that reads the HTTP/1.1 request itself, so
 ///         <see cref="Requests" /> holds the request target exactly as the client sent it. It is deliberately
-///         not <c>System.Net.HttpListener</c> (AB#10711): on Windows that runs on HTTP.sys, which refuses an
+///         not <c>System.Net.HttpListener</c>: on Windows that runs on HTTP.sys, which refuses an
 ///         encoded slash (<c>%2F</c>) in the path with 403 before any handler sees the request, so the tests
 ///         proving that a tenant id like <c>../system</c> stays one escaped segment failed there while the
 ///         managed listener on Linux accepted it. Every response closes its connection, which keeps the
@@ -344,7 +344,7 @@ public sealed class LoopbackHttpService : IDisposable
     private static async Task WriteResponseAsync(NetworkStream stream, HttpRequest request, int statusCode,
         (string Name, string Value)[] headers, string? contentType, byte[] body, CancellationToken cancellationToken)
     {
-        // 204 and 304 carry no body and no Content-Length (RFC 9110 8.6); HEAD announces none here either.
+        // 204 and 304 carry no body and no Content-Length (RFC 9110 8.6); a HEAD reply sends its headers but no body.
         var bodyAllowed = statusCode != (int)HttpStatusCode.NoContent && statusCode != (int)HttpStatusCode.NotModified;
 
         var head = new StringBuilder();
