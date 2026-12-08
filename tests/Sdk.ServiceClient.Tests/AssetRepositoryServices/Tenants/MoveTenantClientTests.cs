@@ -7,7 +7,7 @@ using Sdk.ServiceClient.Tests.BotServices;
 namespace Sdk.ServiceClient.Tests.AssetRepositoryServices.Tenants;
 
 /// <summary>
-///     AB#9631: <c>MoveTenantAsync</c> posts the move in the client's tenant with the tenant, the new parent and the dry
+///     <c>MoveTenantAsync</c> posts the move in the client's tenant with the tenant, the new parent and the dry
 ///     run flag, reads the plan or result with its affected identity links, and surfaces a refusal's problem details.
 /// </summary>
 public class MoveTenantClientTests : IClassFixture<LoopbackHttpService>

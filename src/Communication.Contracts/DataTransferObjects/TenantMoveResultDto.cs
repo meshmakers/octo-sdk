@@ -1,7 +1,7 @@
 namespace Meshmakers.Octo.Communication.Contracts.DataTransferObjects;
 
 /// <summary>
-///     Answer of <c>POST {tenantId}/v1/tenants/move</c> (AB#9631): the plan of a dry run or the result of a move of a
+///     Answer of <c>POST {tenantId}/v1/tenants/move</c>: the plan of a dry run or the result of a move of a
 ///     tenant under another parent. The tenant's database is never dropped, renamed or written by a move.
 /// </summary>
 public class TenantMoveResultDto
@@ -115,7 +115,7 @@ public class TenantMoveAffectedLinkDto
 }
 
 /// <summary>
-///     Values of the <c>code</c> member of a refused or failed tenant move (AB#9631; problem details,
+///     Values of the <c>code</c> member of a refused or failed tenant move (problem details,
 ///     <c>application/problem+json</c>, with <c>code</c>, <c>message</c> and <c>step</c>). The codes are language-neutral
 ///     and stable; clients branch on them, the English message is for humans.
 /// </summary>
