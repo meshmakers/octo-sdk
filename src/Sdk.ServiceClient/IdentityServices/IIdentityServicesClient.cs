@@ -18,7 +18,8 @@ public interface IIdentityServicesClient : IServiceClient
     ///     Gets an identity provider by id.
     /// </summary>
     /// <param name="rtId">The identifier of the identity provider</param>
-    /// <returns></returns>
+    /// <returns>The identity provider with its concrete type, e.g. <see cref="OctoTenantIdentityProviderDto" />.</returns>
+    /// <exception cref="ServiceClientResultException">With <c>NotFound</c> when no identity provider has this id.</exception>
     Task<IdentityProviderDto> GetIdentityProvider(OctoObjectId rtId);
 
     /// <summary>

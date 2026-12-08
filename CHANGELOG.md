@@ -178,6 +178,12 @@ Notable changes of the Octo SDK. Versions come from the release pipeline; entrie
 
 ### Fixed
 
+- AB#10670: `IIdentityServicesClient.GetIdentityProvider(rtId)` returns the identity provider with its concrete type
+  (`OctoTenantIdentityProviderDto`, `GoogleIdentityProviderDto`, ...). The identity service answers
+  `GET identityProviders/{rtId}` with an `IdentityProvidersResult` holding the one provider, which the client read as a
+  bare `IdentityProviderDto`: every read came back as the base type with no fields, so octo-cli `UpdateIdentityProvider`
+  and `DeleteIdentityProvider` refused every provider type. A result without a provider throws
+  `ServiceClientResultException` with `NotFound`, as an unknown id (HTTP 404) already did.
 - AB#9667: `YamlToJsonConverter` converts caller-supplied YAML within bounded memory and stack. Before loading, it scans
   the token stream and refuses a document that expands to more than 200,000 nodes once its aliases are resolved (the
   "billion laughs" shape), nests more than 256 levels deep with its aliases expanded (the YAML loader is recursive and

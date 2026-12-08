@@ -53,10 +53,12 @@ public class IdentityServicesClient : ServiceClient, IIdentityServicesClient
         var request = new RestRequest("identityProviders/{rtId}");
         request.AddUrlSegment("rtId", rtId);
 
-        var response = await Client.ExecuteAsync<IdentityProviderDto>(request);
+        var response = await Client.ExecuteAsync<IdentityProvidersResult>(request);
         ValidateResponse(response);
 
-        return response.Data!;
+        var identityProvider = response.Data?.IdentityProviders?.FirstOrDefault();
+        return identityProvider ?? throw new ServiceClientResultException(
+            $"Identity provider '{rtId}' not found.", HttpStatusCode.NotFound);
     }
 
     /// <inheritdoc />
