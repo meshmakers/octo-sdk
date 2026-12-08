@@ -178,6 +178,10 @@ Notable changes of the Octo SDK. Versions come from the release pipeline; entrie
 
 ### Fixed
 
+- AB#10711: tests only. The loopback fixture `LoopbackHttpService` of `Sdk.ServiceClient.Tests` is a raw `TcpListener`
+  HTTP responder instead of `HttpListener`, so the whole project runs green on Windows too: HTTP.sys refused the encoded
+  slash of the tenant id `../system` (`..%2Fsystem`) with 403, and the two `TenantIdWithPathSeparators` tests failed
+  there. The fixture records the request target exactly as sent; no assertion changed.
 - AB#10670: `IIdentityServicesClient.GetIdentityProvider(rtId)` returns the identity provider with its concrete type
   (`OctoTenantIdentityProviderDto`, `GoogleIdentityProviderDto`, ...). The identity service answers
   `GET identityProviders/{rtId}` with an `IdentityProvidersResult` holding the one provider, which the client read as a
