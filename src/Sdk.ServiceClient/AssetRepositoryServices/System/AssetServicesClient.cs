@@ -394,6 +394,31 @@ public class AssetServicesClient : ServiceClient, IAssetServicesClient
     }
 
     /// <inheritdoc />
+    public async Task<TenantMoveResultDto> MoveTenantAsync(string tenantId, string newParentTenantId,
+        bool dryRun = false)
+    {
+        ArgumentValidation.ValidateString(nameof(tenantId), tenantId);
+        ArgumentValidation.ValidateString(nameof(newParentTenantId), newParentTenantId);
+
+        var request = new RestRequest("tenants/move", Method.Post);
+        request.AddQueryParameter("childTenantId", tenantId);
+        request.AddQueryParameter("newParentTenantId", newParentTenantId);
+        request.AddQueryParameter("dryRun", dryRun ? "true" : "false");
+
+        var response = await Client.ExecutePostAsync(request);
+        ValidateResponse(response);
+
+        if (string.IsNullOrEmpty(response.Content))
+        {
+            throw new InvalidOperationException("The tenant move response carried no body.");
+        }
+
+        var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
+        return JsonSerializer.Deserialize<TenantMoveResultDto>(response.Content, options)
+               ?? throw new InvalidOperationException("The tenant move response carried no body.");
+    }
+
+    /// <inheritdoc />
     public Task DeleteTenantAsync(string childTenantId) => DeleteTenantAsync(childTenantId, false);
 
     /// <inheritdoc />
