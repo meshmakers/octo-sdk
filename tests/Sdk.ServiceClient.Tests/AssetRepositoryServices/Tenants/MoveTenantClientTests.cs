@@ -21,7 +21,8 @@ public class MoveTenantClientTests : IClassFixture<LoopbackHttpService>
          "formerAncestors":["o1"],"movedTenantIds":["t1","t2"],
          "affectedLinks":[{"tenantId":"t1","type":"OctoTenantIdentityProvider","id":"aa01","name":"ParentTenant_o1",
            "formerAncestorTenantId":"o1","effect":"e"}],
-         "uncheckedTenantIds":[],"summary":"s"}
+         "uncheckedTenantIds":[],
+         "trackedMirrors":[{"clientId":"o1-app","trackingTenantId":"o1","tenantId":"t2"}],"summary":"s"}
         """;
 
     public MoveTenantClientTests(LoopbackHttpService service)
@@ -52,6 +53,10 @@ public class MoveTenantClientTests : IClassFixture<LoopbackHttpService>
         var link = Assert.Single(plan.AffectedLinks);
         Assert.Equal(TenantMoveAffectedLinkDto.OctoTenantIdentityProviderType, link.Type);
         Assert.Equal("ParentTenant_o1", link.Name);
+        var mirror = Assert.Single(plan.TrackedMirrors);
+        Assert.Equal("o1-app", mirror.ClientId);
+        Assert.Equal("o1", mirror.TrackingTenantId);
+        Assert.Equal("t2", mirror.TenantId);
     }
 
     [Fact]
@@ -76,6 +81,22 @@ public class MoveTenantClientTests : IClassFixture<LoopbackHttpService>
 
         Assert.Equal(HttpStatusCode.Forbidden, error.HttpStatusCode);
         Assert.Contains(TenantMoveProblemCodes.TenantManagementRequired, error.ResponseContent);
+    }
+
+    [Fact]
+    public async Task MoveTenantAsync_RefusedForTrackedMirrors_ThrowsWithTheCodeAndTheMirrors()
+    {
+        _service.RespondWith("/admin1/v1/tenants/move", 409,
+            """
+            {"status":409,"code":"TenantMoveMirroredClientsTracked","message":"m","step":"check",
+             "mirrors":[{"clientId":"o1-app","trackingTenantId":"o1","tenantId":"t1"}]}
+            """);
+
+        var error = await Assert.ThrowsAsync<ServiceClientResultException>(() => _client.MoveTenantAsync("t1", "n1"));
+
+        Assert.Equal(HttpStatusCode.Conflict, error.HttpStatusCode);
+        Assert.Contains(TenantMoveProblemCodes.MirroredClientsTracked, error.ResponseContent);
+        Assert.Contains("o1-app", error.ResponseContent);
     }
 
     [Theory]

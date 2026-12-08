@@ -8,8 +8,10 @@ Notable changes of the Octo SDK. Versions come from the release pipeline; entrie
 
 - AB#9631: `IAssetServicesClient.MoveTenantAsync(tenantId, newParentTenantId, dryRun)` posts
   `{tenantId}/v1/tenants/move` in the client's tenant and returns `TenantMoveResultDto` (registry changes, former
-  ancestors, moved tenants, affected identity providers and mirrored clients with their effect). Refusal codes in
-  `TenantMoveProblemCodes`. Used by octo-cli `MoveTenant`.
+  ancestors, moved tenants, affected identity providers and mirrored clients with their effect, and the client mirrors
+  a former ancestor still tracks in `TrackedMirrors`). Refusal codes in `TenantMoveProblemCodes`, among them
+  `MirroredClientsTracked` (409: the move is refused while a former ancestor tracks client mirrors in the moved
+  tenants; unprovision them first). Used by octo-cli `MoveTenant`.
 
 - AB#10676: `IAiServicesClient.RegisterCredentialsAsync(RegisterCredentialsRequestDto)` posts a Claude subscription
   credential in full shape (access and refresh token, both expiries, comma-separated scopes, subscription type, rate-limit

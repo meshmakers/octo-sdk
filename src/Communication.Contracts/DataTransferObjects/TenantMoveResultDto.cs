@@ -45,8 +45,29 @@ public class TenantMoveResultDto
     /// </summary>
     public List<string> UncheckedTenantIds { get; set; } = [];
 
+    /// <summary>
+    ///     Client mirrors that a former ancestor still tracks in the moved tenants (its <c>ClientMirror</c> rows). While
+    ///     this list is not empty the move is refused with <see cref="TenantMoveProblemCodes.MirroredClientsTracked" />;
+    ///     a dry run lists them. Unprovision each in a context of its tracking tenant first
+    ///     (<c>UnprovisionClientFromTenant -id &lt;clientId&gt; -ctid &lt;tenantId&gt;</c>).
+    /// </summary>
+    public List<TenantMoveTrackedMirrorDto> TrackedMirrors { get; set; } = [];
+
     /// <summary>One-line summary.</summary>
     public string? Summary { get; set; }
+}
+
+/// <summary>A client mirror a former ancestor tracks in a moved tenant; it blocks the move.</summary>
+public class TenantMoveTrackedMirrorDto
+{
+    /// <summary>The client id (the same in the tracking tenant and in the tenant it is mirrored into).</summary>
+    public string ClientId { get; set; } = string.Empty;
+
+    /// <summary>The former ancestor that provisioned the mirror and tracks it.</summary>
+    public string TrackingTenantId { get; set; } = string.Empty;
+
+    /// <summary>The tenant in the moved subtree the client is mirrored into.</summary>
+    public string TenantId { get; set; } = string.Empty;
 }
 
 /// <summary>One registry write of a tenant move.</summary>
@@ -129,6 +150,13 @@ public static class TenantMoveProblemCodes
 
     /// <summary><c>409</c>: the tenant is a scratch tenant whose record names its current parent.</summary>
     public const string ScratchTenant = "TenantMoveScratchTenant";
+
+    /// <summary>
+    ///     <c>409</c>: a former ancestor still tracks client mirrors in the moved tenants; nothing was written. The
+    ///     problem details carry them in <c>mirrors</c> (<c>clientId</c>, <c>trackingTenantId</c>, <c>tenantId</c>) and the
+    ///     message names each. Unprovision them in the former ancestor first.
+    /// </summary>
+    public const string MirroredClientsTracked = "TenantMoveMirroredClientsTracked";
 
     /// <summary><c>409</c>: a registry row the move read changed concurrently; nothing was written.</summary>
     public const string ConcurrentChange = "TenantMoveConcurrentChange";
