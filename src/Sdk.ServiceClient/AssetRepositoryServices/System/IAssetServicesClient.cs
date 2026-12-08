@@ -252,6 +252,22 @@ public interface IAssetServicesClient : IServiceClient
     Task DetachTenantAsync(string childTenantId);
 
     /// <summary>
+    ///     Moves a tenant under another parent tenant, keeping all its data.
+    /// </summary>
+    /// <remarks>
+    ///     Runs in the tenant of the client, which must administer both the current and the new parent (each is that
+    ///     tenant or one of its registered children; the system tenant administers every tenant) and needs the role
+    ///     <c>TenantManagement</c> there. The tenant's database is not touched. A refusal by the move checks answers
+    ///     problem details with one of the <see cref="TenantMoveProblemCodes" />; an invalid argument or a missing tenant
+    ///     context answers 400 and an unexpected error 500 with the usual error answers, without such a code.
+    /// </remarks>
+    /// <param name="tenantId">The tenant to move</param>
+    /// <param name="newParentTenantId">The new parent (the system tenant id makes it top-level)</param>
+    /// <param name="dryRun">When true, returns the plan and the affected identity links without writing</param>
+    /// <returns>The plan (dry run) or the result, with the identity providers and mirrored clients it affects</returns>
+    Task<TenantMoveResultDto> MoveTenantAsync(string tenantId, string newParentTenantId, bool dryRun = false);
+
+    /// <summary>
     ///     Deletes a child tenant.
     /// </summary>
     /// <param name="childTenantId">Child tenant identifier</param>
