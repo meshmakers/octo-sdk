@@ -85,4 +85,15 @@ public interface IAiServicesClient : IServiceClient
     /// </summary>
     /// <param name="tenantId">Tenant that gets the default cap; must exist.</param>
     Task<StarterSpendCapResultDto> ApplyStarterDefaultSpendCapAsync(string tenantId);
+
+    /// <summary>
+    ///     Sets the verification status of a knowledge page of the client's tenant as the signed-in curator (AB#10849):
+    ///     <c>POST {tenantId}/v1/knowledgePages/{slug}/status</c>. The AI service admits only a person's own token of the
+    ///     tenant with the role <c>KnowledgeCurator</c> (403 otherwise), appends a page version with the same content and
+    ///     answers 404 for an unknown page and 409 when <see cref="SetKnowledgePageStatusRequestDto.ExpectedVersion" /> is
+    ///     stale. A refusal throws <see cref="ServiceClientResultException" /> with the ProblemDetails body.
+    /// </summary>
+    /// <param name="slug">Slug of the page (its well-known name).</param>
+    /// <param name="request">Status, note and the reviewed version.</param>
+    Task<KnowledgePageStatusDto> SetKnowledgePageStatusAsync(string slug, SetKnowledgePageStatusRequestDto request);
 }
