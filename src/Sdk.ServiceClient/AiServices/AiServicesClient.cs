@@ -199,6 +199,21 @@ public class AiServicesClient : ServiceClient, IAiServicesClient
                    "Empty body from starter default cap endpoint", response.StatusCode, response.ErrorException);
     }
 
+    /// <inheritdoc />
+    public async Task<KnowledgePageStatusDto> SetKnowledgePageStatusAsync(string slug,
+        SetKnowledgePageStatusRequestDto request)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(slug);
+        ArgumentNullException.ThrowIfNull(request);
+        var restRequest = new RestRequest($"knowledgePages/{Uri.EscapeDataString(slug.Trim())}/status", Method.Post)
+            .AddJsonBody(request);
+        var response = await Client.ExecuteAsync<KnowledgePageStatusDto>(restRequest);
+        ValidateResponse(response);
+        return response.Data
+               ?? throw new ServiceClientResultException(
+                   "Empty body from knowledge page status endpoint", response.StatusCode, response.ErrorException);
+    }
+
     // The cap administration lives under the service root (system/v1/aiSpendCaps), not under the tenant route the
     // configured client is anchored at; an absolute request URI keeps the client's bearer token.
     private Uri SpendCapsUri(string? tenantId = null)

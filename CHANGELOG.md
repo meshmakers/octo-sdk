@@ -6,6 +6,12 @@ Notable changes of the Octo SDK. Versions come from the release pipeline; entrie
 
 ### Added
 
+- AB#10849 (Feature AB#10091): `IAiServicesClient.SetKnowledgePageStatusAsync(slug, SetKnowledgePageStatusRequestDto)`
+  posts `{tenantId}/v1/knowledgePages/{slug}/status` of the AI service (the knowledge curator channel: a person's own
+  token with the role `KnowledgeCurator`) and returns `KnowledgePageStatusDto` (slug, status, new version and its name).
+  Since System.Ai 4.23.0 a person no longer writes a knowledge page through GraphQL; used by octo-cli
+  `SetKnowledgePageStatus`. Interface change: the only implementer is `AiServicesClient` (octo-cli fakes it in tests).
+
 - AB#9631: `IAssetServicesClient.MoveTenantAsync(tenantId, newParentTenantId, dryRun)` posts
   `{tenantId}/v1/tenants/move` in the client's tenant and returns `TenantMoveResultDto` (registry changes, former
   ancestors, moved tenants, affected identity providers and mirrored clients with their effect, and the client mirrors
