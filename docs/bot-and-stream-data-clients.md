@@ -75,7 +75,9 @@ is a **class fixture**: `HttpListener.Prefixes.Add` costs ~5 s per instance on m
 `RestoreRepositoryWithTusAsync` and `StartImportArchiveDataWithTusAsync` (octo-cli `Restore` / `ImportArchiveData`,
 and the MCP tools, which call these two methods) upload through the private `TusUploader` and never put more than
 `BotServiceClientOptions.TusPartSizeBytes` into one request. The upload itself is created with BirdMessenger
-(`TusCreateAsync`); the data goes out with our own `HEAD` / `PATCH` loop.
+(`TusCreateAsync`); the data goes out with our own `HEAD` / `PATCH` loop. A refused creation (BirdMessenger
+`TusException`) becomes a `ServiceClientResultException` with the status of the answer (AB#10950): 403 missing role, 413
+too large, 400 a bot that does not know the upload flow (a model upload to a bot older than `ImportCk-1`).
 
 - **Why not BirdMessenger's `TusPatchAsync`:** its default upload type streams the whole file in **one** `PATCH`,
   whatever `UploadBufferSize` says. The ingress of staging-1, prod-1 and prod-2 refuses a body above 100m with 413 and

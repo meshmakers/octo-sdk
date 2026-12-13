@@ -2,6 +2,7 @@
 using System.Net.Http.Headers;
 using BirdMessenger;
 using BirdMessenger.Collections;
+using BirdMessenger.Infrastructure;
 using Meshmakers.Common.Shared;
 using Meshmakers.Octo.Communication.Contracts.DataTransferObjects;
 using Microsoft.Extensions.Options;
@@ -158,7 +159,17 @@ public class BotServicesClient : ServiceClient, IBotServicesClient
             UploadLength = fileInfo.Length
         };
 
-        var createResponse = await httpClient.TusCreateAsync(createOption, cancellationToken);
+        TusCreateResponse createResponse;
+        try
+        {
+            createResponse = await httpClient.TusCreateAsync(createOption, cancellationToken);
+        }
+        catch (TusException e) when (e.OriginHttpResponse != null)
+        {
+            // AB#10950: a refused creation keeps its status, so a caller tells "forbidden" (403), "too large" (413) and
+            // "this service does not know the upload flow" (400 from a bot older than the model upload) apart.
+            throw TusCreationRefused(e.OriginHttpResponse);
+        }
 
         await TusUploader.UploadAsync(httpClient, createResponse.FileLocation, fileInfo.FullName, partSizeBytes,
             progressCallback, accessTokenProvider: () => AccessToken.AccessToken,
@@ -167,6 +178,11 @@ public class BotServicesClient : ServiceClient, IBotServicesClient
         // Extract tus file ID from the URL
         return createResponse.FileLocation.Segments.Last();
     }
+
+    /// <summary>The exception of a refused tus creation: <see cref="ServiceClientResultException" /> with its status.</summary>
+    internal static ServiceClientResultException TusCreationRefused(HttpResponseMessage response) =>
+        new($"The upload was refused: {(int)response.StatusCode} {response.ReasonPhrase}".TrimEnd(),
+            response.StatusCode);
 
     /// <inheritdoc />
     public event EventHandler<BotDeprecatedEndpointEventArgs>? DeprecatedEndpointUsed;

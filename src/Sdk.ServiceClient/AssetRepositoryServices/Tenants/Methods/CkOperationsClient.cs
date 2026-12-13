@@ -523,8 +523,8 @@ public sealed class CkOperationWaitOptions
 
     /// <summary>
     ///     How long reads may fail in a row with a <see cref="ToleratedReadFailure" /> before the wait throws
-    ///     <see cref="CkOperationReadFailureToleranceExceededException" />; default 10 minutes. A successful read starts the
-    ///     count again. <see cref="Timeout" /> still applies.
+    ///     <see cref="CkOperationReadFailureToleranceExceededException" />; default 10 minutes, measured from the first failed
+    ///     read of the row. A successful read starts the count again. <see cref="Timeout" /> still applies.
     /// </summary>
     public TimeSpan ReadFailureTolerance { get; init; } = TimeSpan.FromMinutes(10);
 }

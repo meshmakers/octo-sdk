@@ -6,6 +6,8 @@ Notable changes of the Octo SDK. Versions come from the release pipeline; entrie
 
 ### Added
 
+- AB#10950: a refused tus creation (`UploadModelFileWithTusAsync`, `RestoreRepositoryWithTusAsync`, the archive upload)
+  throws `ServiceClientResultException` with the answer's status instead of BirdMessenger's `TusException`.
 - AB#10950: `CkOperationWaitOptions.ToleratedReadFailure` / `ReadFailureTolerance` (default none / 10 minutes) let a
   wait for an operation read again through an expected failure, bounded in time, with
   `CkOperationReadFailureToleranceExceededException` when it lasts longer; `CkOperationReadFailures.IsTenantDoesNotExist`

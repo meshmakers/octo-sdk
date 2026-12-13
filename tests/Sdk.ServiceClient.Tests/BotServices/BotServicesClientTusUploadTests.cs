@@ -184,6 +184,27 @@ public class BotServicesClientTusUploadTests : IClassFixture<TusTestServer>
         Assert.DoesNotContain(_server.RequestLines, l => l.Contains("/models/", StringComparison.OrdinalIgnoreCase));
     }
 
+    /// <summary>
+    ///     AB#10950: a refused creation is a <see cref="ServiceClientResultException" /> with its status, so the CLI and MCP
+    ///     tell a bot without the model upload (400) from a missing role (403) and a too large file (413).
+    /// </summary>
+    [Theory]
+    [InlineData(HttpStatusCode.BadRequest)]
+    [InlineData(HttpStatusCode.Forbidden)]
+    [InlineData(HttpStatusCode.RequestEntityTooLarge)]
+    public async Task UploadModelFileWithTusAsync_RefusedCreation_KeepsItsStatus(HttpStatusCode status)
+    {
+        _server.Configure(refuseCreationWithStatus: (int)status);
+        using var file = TempFile.WithRandomContent(".yaml", 10);
+        var client = CreateClient();
+
+        var e = await Assert.ThrowsAsync<ServiceClientResultException>(() => client.UploadModelFileWithTusAsync("acme",
+            file.Path, cancellationToken: TestContext.Current.CancellationToken));
+
+        Assert.Equal(status, e.HttpStatusCode);
+        Assert.Single(_server.RequestLines);
+    }
+
     [Fact]
     public async Task UploadModelFileWithTusAsync_RefusesAnUnsupportedFile()
     {

@@ -193,8 +193,8 @@ Rules:
   `TimeProvider`.
 - **Tolerated read failures (AB#10950).** `CkOperationWaitOptions.ToleratedReadFailure` (default `null`: none) names a
   read failure the wait expects for a while; such a read is repeated, never counted as a result, and the final state still
-  comes only from the operation. Reads may fail that way for at most `ReadFailureTolerance` in a row (default 10 minutes, a
-  successful read starts the count again); then the wait throws `CkOperationReadFailureToleranceExceededException` (a
+  comes only from the operation. Reads may fail that way for at most `ReadFailureTolerance` in a row (default 10 minutes, measured
+  from the first failed read; a successful read starts the count again); then the wait throws `CkOperationReadFailureToleranceExceededException` (a
   `TimeoutException`: `OperationId`, `Tolerance`, `LastOperation`, the last failure as inner exception, "its state is
   unknown"). Every other failure ends the wait as before; cancellation is never tolerated. The one predicate the SDK ships is
   `CkOperationReadFailures.IsTenantDoesNotExist(e, tenantId)`: HTTP 404 with the tenant routing's message `Tenant
