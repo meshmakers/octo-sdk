@@ -6,6 +6,11 @@ Notable changes of the Octo SDK. Versions come from the release pipeline; entrie
 
 ### Added
 
+- AB#10948 (Feature AB#5706): `IBotServicesClient.DeprecatedEndpointUsed` (`BotDeprecatedEndpointEventArgs`: endpoint as
+  route template and reason, never a tenant or job id) is raised for every call to the deprecated bot job API
+  `system/v1/jobs` (REST wave `BotJobs1`): each `GetImportJobStatus` and each download fallback. Interface change: the
+  only implementer is `BotServicesClient`.
+
 - AB#10849 (Feature AB#10091): `IAiServicesClient.SetKnowledgePageStatusAsync(slug, SetKnowledgePageStatusRequestDto)`
   posts `{tenantId}/v1/knowledgePages/{slug}/status` of the AI service (the knowledge curator channel: a person's own
   token with the role `KnowledgeCurator`) and returns `KnowledgePageStatusDto` (slug, status, new version and its name).
@@ -134,6 +139,13 @@ Notable changes of the Octo SDK. Versions come from the release pipeline; entrie
   - **Behaviour change:** `UninstallBlueprintAsync` (and the dry run) return a 409 "blocked by dependents" as a result with
     `Success = false` and `BlockingDependents` instead of throwing `ServiceClientResultException`, so callers can name the
     dependents (octo-cli's `--cascade` hint never ran before).
+
+### Changed
+
+- AB#10948 (Feature AB#5706): `DownloadDumpToFileAsync` and the obsolete `DownloadExportRtResultAsync` download from the
+  tenant route `{tenantId}/v1/jobs/download?id=` instead of the deprecated `system/v1/jobs/download`; only a 404 or 405
+  there (a bot service older than AB#5070) falls back to the system route and raises `DeprecatedEndpointUsed`. A 403
+  never falls back. Docs: `docs/bot-and-stream-data-clients.md`, "Job API and its replacement".
 
 ### Removed
 

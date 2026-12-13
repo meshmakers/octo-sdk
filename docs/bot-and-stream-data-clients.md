@@ -24,9 +24,39 @@ build an absolute `{tenantId}/v1/jobs/…` URL **per call** from their own first
 - **Public signatures stay unchanged**, so consumers migrate by taking the package, not by editing
   call sites.
 
-What deliberately stays on `system/v1` (the client's base URI, unchanged): `GetImportJobStatus`,
-both download variants and `ReconfigureLogLevelAsync` — they address a job instance or the service
-process, not a tenant.
+What deliberately stays on `system/v1` (the client's base URI, unchanged): `GetImportJobStatus` and
+`ReconfigureLogLevelAsync` — they address a job instance or the service process, not a tenant. Both download
+variants moved to the tenant route in AB#10948 (next section).
+
+## Bot Services Client — job API and its replacement (AB#10948)
+
+The job API `system/v1/jobs` of the bot service is deprecated (REST wave `BotJobs1`,
+`octo-common-services/docs/rest-deprecation.md`): every call is counted in `octo.rest.deprecated.calls`, and the
+controller can only go once no first-party client calls it.
+
+- **Download.** `DownloadDumpToFileAsync` and the obsolete `DownloadExportRtResultAsync` call
+  `{tenantId}/v1/jobs/download?id=` (bot services AB#5070: the job must belong to the route tenant, same policy
+  `TenantJobManagementPolicy` as the system route). Only when the service answers **404 or 405** there (a service
+  older than AB#5070) the client repeats the request on `system/v1/jobs/download?tenantId=&id=`. A 403 (another
+  tenant's job, missing role) never falls back: the system route applies the same rule.
+- **Job status.** `GetImportJobStatus` stays on `GET system/v1/jobs?id=`: it is the poll of every job type that has no
+  operation handle yet (ImportCk, ImportRt, the runtime-model exports, the fixup run, FixAll/ImportFromCatalog, the
+  secret sweep; AB#10950).
+- **The replacement.** Dump, restore and archive data export/import run as asynchronous CK methods of
+  `System.Bot/TenantRepository` (`Dump-1`, `Restore-1`, `ExportArchiveData-1`, `ImportArchiveData-1`, System.Bot 3.8):
+  the generated `RtTenantRepositoryMethodClient` starts them, `CkOperationsClient` waits on `runtime.operations`
+  ([method-clients.md](method-clients.md), "Asynchronous methods"). The result names the job (`JobId`), whose file the
+  tenant download above fetches. The upload stays `UploadRestoreFileWithTusAsync` / `UploadArchiveDataWithTusAsync`;
+  the method takes the tus file id.
+- **`DeprecatedEndpointUsed`.** `IBotServicesClient` raises this event for every call to the deprecated API: each
+  `GetImportJobStatus` and each download fallback. `BotDeprecatedEndpointEventArgs` carries the endpoint as method and
+  route template (`GET system/v1/jobs`, `GET system/v1/jobs/download`) and the reason, never a tenant or a job id;
+  `ToString()` is the warning text. octo-cli and octo-mcp-service log it once per endpoint. Interface change: the only
+  implementer is `BotServicesClient`.
+
+Tests: `BotServicesClientTests` (`*_UsesTheTenantRoute`, `*_TenantRouteMissing_FallsBackToTheSystemRoute` for 404 and
+405, `*_TenantRouteForbidden_DoesNotFallBack`, `GetImportJobStatus_RaisesTheDeprecationEvent`,
+`DownloadDumpToFileAsync_EscapesTheTenantSegment`).
 
 The **tus upload sink** moved onto the tenant route in stage 3 (`BuildTusUploadUri` →
 `{tenantId}/v1/tus-upload`). It used to be `system/v1/tus-upload` with the tenant sent as upload

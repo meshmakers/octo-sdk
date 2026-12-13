@@ -497,6 +497,23 @@ public class BotServicesClientTests : IClassFixture<LoopbackHttpService>
         Assert.Equal("GET /system/v1/jobs?id=job-1", _service.SingleRequest());
     }
 
+    // AB#10948: the job status is the deprecated job API (BotJobs1); every read is reported, without tenant or job id.
+    [Fact]
+    public async Task GetImportJobStatus_RaisesTheDeprecationEvent()
+    {
+        var client = CreateClient(_service.BaseUrl);
+        var events = new List<BotDeprecatedEndpointEventArgs>();
+        client.DeprecatedEndpointUsed += (_, e) => events.Add(e);
+
+        await client.GetImportJobStatus("job-1");
+
+        var raised = Assert.Single(events);
+        Assert.Equal("GET system/v1/jobs", raised.Endpoint);
+        Assert.DoesNotContain("job-1", raised.ToString(), StringComparison.Ordinal);
+        Assert.Contains("deprecated", raised.ToString(), StringComparison.Ordinal);
+        Assert.Contains("BotJobs1", raised.ToString(), StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task GetImportJobStatus_ReadsTheRestoreOutcome()
     {
@@ -597,22 +614,64 @@ public class BotServicesClientTests : IClassFixture<LoopbackHttpService>
         Assert.False(job.HasWarnings);
     }
 
+    // AB#10948: the download uses the tenant route (AB#5070); the deprecated system route only as a fallback for a
+    // service that answers 404 or 405 there, and that fallback is reported.
     [Fact]
-    public async Task DownloadExportRtResultAsync_StaysOnTheSystemRoute()
+    public async Task DownloadExportRtResultAsync_UsesTheTenantRoute()
     {
         var client = CreateClient(_service.BaseUrl);
+        var events = new List<BotDeprecatedEndpointEventArgs>();
+        client.DeprecatedEndpointUsed += (_, e) => events.Add(e);
 
 #pragma warning disable CS0618 // the obsolete overload must keep routing correctly until it is removed
         await client.DownloadExportRtResultAsync("acme", "job-1");
 #pragma warning restore CS0618
 
-        Assert.Equal("GET /system/v1/jobs/download?tenantId=acme&id=job-1", _service.SingleRequest());
+        Assert.Equal("GET /acme/v1/jobs/download?id=job-1", _service.SingleRequest());
+        Assert.Empty(events);
+    }
+
+    [Theory]
+    [InlineData(404)]
+    [InlineData(405)]
+    public async Task DownloadExportRtResultAsync_TenantRouteMissing_FallsBackToTheSystemRoute(int statusCode)
+    {
+        _service.RespondWith("/acme/v1/jobs/download", statusCode, "");
+        var client = CreateClient(_service.BaseUrl);
+        var events = new List<BotDeprecatedEndpointEventArgs>();
+        client.DeprecatedEndpointUsed += (_, e) => events.Add(e);
+
+#pragma warning disable CS0618 // the obsolete overload must keep routing correctly until it is removed
+        await client.DownloadExportRtResultAsync("acme", "job-1");
+#pragma warning restore CS0618
+
+        Assert.Equal(["GET /acme/v1/jobs/download?id=job-1", "GET /system/v1/jobs/download?tenantId=acme&id=job-1"],
+            _service.Requests);
+        Assert.Equal("GET system/v1/jobs/download", Assert.Single(events).Endpoint);
     }
 
     [Fact]
-    public async Task DownloadDumpToFileAsync_StaysOnTheSystemRoute()
+    public async Task DownloadExportRtResultAsync_TenantRouteForbidden_DoesNotFallBack()
+    {
+        _service.RespondWith("/acme/v1/jobs/download", 403, "");
+        var client = CreateClient(_service.BaseUrl);
+        var events = new List<BotDeprecatedEndpointEventArgs>();
+        client.DeprecatedEndpointUsed += (_, e) => events.Add(e);
+
+#pragma warning disable CS0618 // the obsolete overload must keep routing correctly until it is removed
+        await Assert.ThrowsAnyAsync<Exception>(() => client.DownloadExportRtResultAsync("acme", "job-1"));
+#pragma warning restore CS0618
+
+        Assert.Equal("GET /acme/v1/jobs/download?id=job-1", _service.SingleRequest());
+        Assert.Empty(events);
+    }
+
+    [Fact]
+    public async Task DownloadDumpToFileAsync_UsesTheTenantRoute()
     {
         var client = CreateClient(_service.BaseUrl);
+        var events = new List<BotDeprecatedEndpointEventArgs>();
+        client.DeprecatedEndpointUsed += (_, e) => events.Add(e);
         var outputFile = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
 
         try
@@ -625,7 +684,73 @@ public class BotServicesClientTests : IClassFixture<LoopbackHttpService>
             File.Delete(outputFile);
         }
 
-        Assert.Equal("GET /system/v1/jobs/download?tenantId=acme&id=job-1", _service.SingleRequest());
+        Assert.Equal("GET /acme/v1/jobs/download?id=job-1", _service.SingleRequest());
+        Assert.Empty(events);
+    }
+
+    [Theory]
+    [InlineData(404)]
+    [InlineData(405)]
+    public async Task DownloadDumpToFileAsync_TenantRouteMissing_FallsBackToTheSystemRoute(int statusCode)
+    {
+        _service.RespondWith("/acme/v1/jobs/download", statusCode, "");
+        var client = CreateClient(_service.BaseUrl);
+        var events = new List<BotDeprecatedEndpointEventArgs>();
+        client.DeprecatedEndpointUsed += (_, e) => events.Add(e);
+        var outputFile = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+
+        try
+        {
+            await client.DownloadDumpToFileAsync("acme", "job-1", outputFile,
+                cancellationToken: TestContext.Current.CancellationToken);
+            Assert.True(File.Exists(outputFile));
+        }
+        finally
+        {
+            File.Delete(outputFile);
+        }
+
+        Assert.Equal(["GET /acme/v1/jobs/download?id=job-1", "GET /system/v1/jobs/download?tenantId=acme&id=job-1"],
+            _service.Requests);
+        var raised = Assert.Single(events);
+        Assert.Equal("GET system/v1/jobs/download", raised.Endpoint);
+        Assert.DoesNotContain("acme", raised.Reason, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task DownloadDumpToFileAsync_TenantRouteForbidden_DoesNotFallBack_AndLeavesNoFile()
+    {
+        _service.RespondWith("/acme/v1/jobs/download", 403, "");
+        var client = CreateClient(_service.BaseUrl);
+        var events = new List<BotDeprecatedEndpointEventArgs>();
+        client.DeprecatedEndpointUsed += (_, e) => events.Add(e);
+        var outputFile = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+
+        await Assert.ThrowsAsync<HttpRequestException>(() => client.DownloadDumpToFileAsync("acme", "job-1",
+            outputFile, cancellationToken: TestContext.Current.CancellationToken));
+
+        Assert.False(File.Exists(outputFile));
+        Assert.Equal("GET /acme/v1/jobs/download?id=job-1", _service.SingleRequest());
+        Assert.Empty(events);
+    }
+
+    [Fact]
+    public async Task DownloadDumpToFileAsync_EscapesTheTenantSegment()
+    {
+        var client = CreateClient(_service.BaseUrl);
+        var outputFile = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+
+        try
+        {
+            await client.DownloadDumpToFileAsync("../system", "job-1", outputFile,
+                cancellationToken: TestContext.Current.CancellationToken);
+        }
+        finally
+        {
+            File.Delete(outputFile);
+        }
+
+        Assert.StartsWith("GET /..%2Fsystem/v1/jobs/download", _service.SingleRequest());
     }
 
     [Fact]
