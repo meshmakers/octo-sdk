@@ -47,6 +47,13 @@ internal static class GeneratorFixtures
     /// </summary>
     public const string SystemBot = "ck-system.bot-3";
 
+    /// <summary>
+    ///     AB#10950: System.Bot 3.10.0 compiled from octo-bot-services <c>src/SystemBotCkModel/ConstructionKit</c> (branch
+    ///     <c>gerald/AB#5706_bot-job-methods</c>, 86c2172) - the asynchronous import methods <c>ImportCk-1</c>,
+    ///     <c>ImportFromCatalog-1</c> and <c>ImportRt-1</c>; generator input of <c>ImportMethodClientTests</c> only.
+    /// </summary>
+    public const string SystemBot310 = "ck-system.bot-3-10";
+
     /// <summary>SDL (gzip) of a test-2 tenant with <see cref="SystemBot" /> imported (asset repository with AB#8444).</summary>
     public const string SystemBotSchemaFile = "assetrepo-system-bot-schema.graphql.gz";
 

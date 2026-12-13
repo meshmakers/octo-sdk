@@ -6,6 +6,12 @@ Notable changes of the Octo SDK. Versions come from the release pipeline; entrie
 
 ### Added
 
+- AB#10950 (Feature AB#5706): tests prove the typed clients of the asynchronous import methods of
+  `System.Bot/TenantRepository` (System.Bot 3.10.0: `ImportCk-1`, `ImportFromCatalog-1`, `ImportRt-1`): the generator
+  emits `ImportCkAsync`, `ImportFromCatalogAsync` (model list as `IReadOnlyList<string>`) and `ImportRtAsync` (strategy
+  enum), each returning a `CkOperationHandle<T>` with the declared errors, awaited with `CkOperationsClient`. No library
+  change: consumers (octo-cli, octo-mcp-service) generate the clients from their `construction-kits.yaml`.
+
 - AB#10948 (Feature AB#5706): `IBotServicesClient.DeprecatedEndpointUsed` (`BotDeprecatedEndpointEventArgs`: endpoint as
   route template and reason, never a tenant or job id) is raised for every call to the deprecated bot job API
   `system/v1/jobs` (REST wave `BotJobs1`): each `GetImportJobStatus` and each download fallback. Interface change: the
