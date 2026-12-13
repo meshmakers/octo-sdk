@@ -32,9 +32,12 @@ namespace Meshmakers.Octo.Sdk.ServiceClient.BotServices;
 ///         tenant in the argument also leaves every public signature untouched.
 ///     </para>
 ///     <para>
-///         <b>What deliberately stays on <c>system/v1</c>:</b> job status, job download (both the buffered
-///         and the streaming variant) and the diagnostics log-level verb — they act on a job instance or
-///         on the service process, not on a tenant, and have no tenant route. The tus upload sink does
+///         <b>What deliberately stays on <c>system/v1</c>:</b> the job status and the diagnostics log-level
+///         verb — they act on a job instance or on the service process, not on a tenant, and have no tenant
+///         route. The job status is deprecated (REST wave <c>BotJobs1</c>) and raises
+///         <see cref="DeprecatedEndpointUsed" />. The job download (both the buffered and the streaming variant)
+///         uses the tenant route <c>{tenantId}/v1/jobs/download</c> since AB#10948 and falls back to
+///         <c>system/v1/jobs/download</c> only when a service older than AB#5070 answers 404 or 405 there. The tus upload sink does
 ///         <b>not</b> stay there: it is tenant-routed (<c>{tenantId}/v1/tus-upload</c>, see
 ///         <see cref="BuildTusUploadUri" />), and the service stores the upload under the tenant's own
 ///         directory. Every request of an upload — creation, offset read and parts — and the job call that
@@ -166,11 +169,48 @@ public class BotServicesClient : ServiceClient, IBotServicesClient
     }
 
     /// <inheritdoc />
+    public event EventHandler<BotDeprecatedEndpointEventArgs>? DeprecatedEndpointUsed;
+
+    /// <summary>The deprecated job status endpoint (route template, AB#10948).</summary>
+    internal const string JobStatusEndpoint = "GET system/v1/jobs";
+
+    /// <summary>The deprecated download endpoint the download falls back to (route template, AB#10948).</summary>
+    internal const string SystemDownloadEndpoint = "GET system/v1/jobs/download";
+
+    private void OnDeprecatedEndpointUsed(string endpoint, string reason) =>
+        DeprecatedEndpointUsed?.Invoke(this, new BotDeprecatedEndpointEventArgs(endpoint, reason));
+
+    /// <summary>
+    ///     True when the answer of the tenant download route means the service does not offer the route (a service
+    ///     older than AB#5070), so the download falls back to <c>system/v1/jobs/download</c>. A 403 (job of another
+    ///     tenant, missing role) never falls back: the system route applies the same rule.
+    /// </summary>
+    internal static bool IsTenantDownloadRouteMissing(HttpStatusCode statusCode) =>
+        statusCode is HttpStatusCode.NotFound or HttpStatusCode.MethodNotAllowed;
+
+    /// <summary>The tenant download URL <c>{endpoint}/{tenantId}/v1/jobs/download?id={jobId}</c>.</summary>
+    private Uri BuildTenantDownloadUri(string tenantId, string jobId) =>
+        new UriBuilder(BuildTenantJobUri(tenantId, "download")) { Query = $"id={Uri.EscapeDataString(jobId)}" }.Uri;
+
+    /// <summary>The deprecated system download URL <c>{serviceUri}/jobs/download?tenantId=&amp;id=</c>.</summary>
+    private Uri BuildSystemDownloadUri(string tenantId, string jobId) =>
+        new UriBuilder(ServiceUri.Append("jobs", "download"))
+        {
+            Query = $"tenantId={Uri.EscapeDataString(tenantId)}&id={Uri.EscapeDataString(jobId)}"
+        }.Uri;
+
+    private const string DownloadFallbackReason =
+        "the service does not offer the tenant download route {tenantId}/v1/jobs/download (older than AB#5070), so the download used the system route";
+
+    /// <inheritdoc />
     public async Task<JobDto> GetImportJobStatus(string id)
     {
         ArgumentValidation.ValidateString(nameof(id), id);
 
-        // Stays on the system API (AB#5060): addresses a job instance, not a tenant.
+        // Stays on the system API (AB#5060): addresses a job instance, not a tenant. Deprecated (BotJobs1): the
+        // asynchronous TenantRepository methods replace polling for dump, restore and archive data (AB#10948).
+        OnDeprecatedEndpointUsed(JobStatusEndpoint,
+            "the job status is read by polling; job types with an asynchronous CK method use its operation handle instead");
         var request = new RestRequest("jobs");
         request.AddQueryParameter("id", id);
 
@@ -185,13 +225,16 @@ public class BotServicesClient : ServiceClient, IBotServicesClient
     {
         ArgumentValidation.ValidateString(nameof(id), id);
 
-        // Stays on the system API (AB#5060): the download hands out the produced artifact of a job and
-        // has no tenant route.
-        var request = new RestRequest("jobs/download");
-        request.AddQueryParameter("tenantId", tenantId);
-        request.AddQueryParameter("id", id);
+        ArgumentValidation.ValidateString(nameof(tenantId), tenantId);
 
-        var response = await Client.ExecuteAsync(request);
+        // The tenant route (AB#5070) first; the deprecated system route only for a service without it (AB#10948).
+        var response = await Client.ExecuteAsync(new RestRequest(BuildTenantDownloadUri(tenantId, id)));
+        if (IsTenantDownloadRouteMissing(response.StatusCode))
+        {
+            OnDeprecatedEndpointUsed(SystemDownloadEndpoint, DownloadFallbackReason);
+            response = await Client.ExecuteAsync(new RestRequest(BuildSystemDownloadUri(tenantId, id)));
+        }
+
         ValidateResponse(response);
 
         return response.RawBytes!;
@@ -363,19 +406,21 @@ public class BotServicesClient : ServiceClient, IBotServicesClient
         ArgumentValidation.ValidateString(nameof(jobId), jobId);
         ArgumentValidation.ValidateString(nameof(outputFilePath), outputFilePath);
 
-        // Stays on the system API (AB#5060): the download hands out the produced artifact of a job and
-        // has no tenant route. ServiceUri is the system base URI.
-        var downloadUrl = ServiceUri.Append("jobs", "download");
-        var uriBuilder = new UriBuilder(downloadUrl);
-        uriBuilder.Query = $"tenantId={Uri.EscapeDataString(tenantId)}&id={Uri.EscapeDataString(jobId)}";
-
         using var httpClient = ServerCertificateTrust.CreateHttpClient();
         httpClient.DefaultRequestHeaders.Authorization =
             new AuthenticationHeaderValue("bearer", AccessToken.AccessToken);
         httpClient.Timeout = TimeSpan.FromHours(2);
 
-        using var response = await httpClient.GetAsync(uriBuilder.Uri, HttpCompletionOption.ResponseHeadersRead,
-            cancellationToken);
+        // The tenant route (AB#5070) first; the deprecated system route only for a service without it (AB#10948).
+        var response = await SendDownloadAsync(httpClient, BuildTenantDownloadUri(tenantId, jobId), cancellationToken);
+        if (IsTenantDownloadRouteMissing(response.StatusCode))
+        {
+            response.Dispose();
+            OnDeprecatedEndpointUsed(SystemDownloadEndpoint, DownloadFallbackReason);
+            response = await SendDownloadAsync(httpClient, BuildSystemDownloadUri(tenantId, jobId), cancellationToken);
+        }
+
+        using var downloadResponse = response;
         response.EnsureSuccessStatusCode();
 
         var expectedLength = response.Content.Headers.ContentLength;
@@ -429,6 +474,10 @@ public class BotServicesClient : ServiceClient, IBotServicesClient
             throw;
         }
     }
+
+    private static Task<HttpResponseMessage> SendDownloadAsync(HttpClient httpClient, Uri uri,
+        CancellationToken cancellationToken) =>
+        httpClient.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
 
     private static void TryDeleteFile(string path)
     {

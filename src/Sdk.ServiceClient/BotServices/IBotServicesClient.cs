@@ -8,14 +8,30 @@ namespace Meshmakers.Octo.Sdk.ServiceClient.BotServices;
 public interface IBotServicesClient : IServiceClient
 {
     /// <summary>
-    ///     Gets the status of an import job
+    ///     Raised for every call that goes to the deprecated job API <c>system/v1/jobs</c> (AB#10948): each
+    ///     <see cref="GetImportJobStatus" /> and a download that fell back from the tenant route
+    ///     <c>{tenantId}/v1/jobs/download</c> because the service does not offer it. Subscribe to log a deprecation
+    ///     warning; the event carries the endpoint and the reason, never a tenant or a job id.
     /// </summary>
+    event EventHandler<BotDeprecatedEndpointEventArgs>? DeprecatedEndpointUsed;
+
+    /// <summary>
+    ///     Gets the status of a job (<c>GET system/v1/jobs?id=</c>).
+    /// </summary>
+    /// <remarks>
+    ///     The endpoint is deprecated (bot REST wave <c>BotJobs1</c>) and raises <see cref="DeprecatedEndpointUsed" />.
+    ///     Dump, restore and archive data export/import run as asynchronous CK methods of
+    ///     <c>System.Bot/TenantRepository</c> whose operation handle replaces polling the job (octo-sdk
+    ///     <c>docs/bot-and-stream-data-clients.md</c>, "Job API and its replacement"). The other job types have no
+    ///     operation handle yet and still poll here.
+    /// </remarks>
     /// <param name="id">ID of the job</param>
     /// <returns></returns>
     Task<JobDto> GetImportJobStatus(string id);
 
     /// <summary>
-    ///     Downloads the job result as a binary file.
+    ///     Downloads the job result as a binary file (<c>{tenantId}/v1/jobs/download</c>; falls back to the deprecated
+    ///     <c>system/v1/jobs/download</c> when the service answers 404 or 405 there).
     /// </summary>
     /// <param name="tenantId">Tenant ID of the job</param>
     /// <param name="id">ID of the job</param>
@@ -24,8 +40,14 @@ public interface IBotServicesClient : IServiceClient
     Task<byte[]> DownloadExportRtResultAsync(string tenantId, string id);
 
     /// <summary>
-    /// Downloads the dump result directly to a file using streaming (no full byte[] in RAM).
+    ///     Downloads the result of a job (dump, archive data export, runtime-model export) directly to a file using
+    ///     streaming (no full byte[] in RAM).
     /// </summary>
+    /// <remarks>
+    ///     The download goes to the tenant route <c>{tenantId}/v1/jobs/download?id=</c> (AB#10948). Only when the service
+    ///     answers 404 or 405 there (a service older than AB#5070) it falls back to the deprecated
+    ///     <c>system/v1/jobs/download</c> and raises <see cref="DeprecatedEndpointUsed" />.
+    /// </remarks>
     /// <param name="tenantId">Tenant ID of the job.</param>
     /// <param name="jobId">ID of the completed dump job.</param>
     /// <param name="outputFilePath">The local file path to write the dump to.</param>
