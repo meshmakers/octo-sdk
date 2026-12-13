@@ -6,6 +6,9 @@ Notable changes of the Octo SDK. Versions come from the release pipeline; entrie
 
 ### Added
 
+- AB#10950: `CkUpgradeBlockedException.FromMethodError(CkMethodError)` turns a `CK_UPGRADE_BLOCKED` refusal of the bot's
+  import methods (error parameters `blockers`, `updateSet`, `message`) into the same exception as the REST 409, so
+  clients print the same blocker list. Additive.
 - AB#10950 (Feature AB#5706): tests prove the typed clients of the asynchronous import methods of
   `System.Bot/TenantRepository` (System.Bot 3.10.0: `ImportCk-1`, `ImportFromCatalog-1`, `ImportRt-1`): the generator
   emits `ImportCkAsync`, `ImportFromCatalogAsync` (model list as `IReadOnlyList<string>`) and `ImportRtAsync` (strategy

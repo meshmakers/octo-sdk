@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Meshmakers.Octo.Sdk.ServiceClient.AssetRepositoryServices.Tenants.Methods;
 
 namespace Meshmakers.Octo.Sdk.ServiceClient.AssetRepositoryServices.CkModelCatalog;
 
@@ -71,6 +72,53 @@ public class CkUpgradeBlockedException : ServiceClientResultException
             return null;
         }
     }
+
+    /// <summary>
+    ///     AB#10950: the same exception from a <c>CK_UPGRADE_BLOCKED</c> error of the bot's import methods
+    ///     (<c>System.Bot/TenantRepository.ImportCk-1</c>, <c>ImportFromCatalog-1</c>): the error parameters
+    ///     <c>blockers</c> and <c>updateSet</c> carry the members of the REST refusal as JSON, <c>message</c> its English
+    ///     detail. Returns <c>null</c> for another code or when the error carries no structured blockers (an older bot
+    ///     service sends only the short texts of <c>details</c>), so the caller keeps its generic error text.
+    /// </summary>
+    public static CkUpgradeBlockedException? FromMethodError(CkMethodError error)
+    {
+        ArgumentNullException.ThrowIfNull(error);
+        if (!string.Equals(error.Code, ErrorCode, StringComparison.Ordinal) ||
+            !error.Parameters.TryGetValue(BlockersParameter, out var blockersJson) ||
+            string.IsNullOrWhiteSpace(blockersJson))
+        {
+            return null;
+        }
+
+        try
+        {
+            var blockers = JsonSerializer.Deserialize<List<CkUpgradeBlockerDto>>(blockersJson, JsonOptions);
+            if (blockers == null || blockers.Count == 0)
+            {
+                return null;
+            }
+
+            var updateSet = error.Parameters.TryGetValue(UpdateSetParameter, out var updateSetJson) &&
+                            !string.IsNullOrWhiteSpace(updateSetJson)
+                ? JsonSerializer.Deserialize<List<string>>(updateSetJson, JsonOptions) ?? []
+                : [];
+            var detail = error.Parameters.TryGetValue(MessageParameter, out var message) ? message : error.Message;
+            return new CkUpgradeBlockedException(detail, updateSet, blockers);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Error parameter of the import methods with the blockers as JSON (AB#10950).</summary>
+    public const string BlockersParameter = "blockers";
+
+    /// <summary>Error parameter of the import methods with the update set as JSON (AB#10950).</summary>
+    public const string UpdateSetParameter = "updateSet";
+
+    /// <summary>Error parameter of the import methods with the English detail of the refusal.</summary>
+    public const string MessageParameter = "message";
 
     private sealed class Problem
     {
