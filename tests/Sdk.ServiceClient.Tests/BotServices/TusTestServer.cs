@@ -117,10 +117,12 @@ public sealed class TusTestServer : IDisposable
     ///     of an absolute URL.
     /// </param>
     public void Configure(long bodyLimitBytes = 0,
-        int serverErrorOnPatchNumber = -1, int refuseFromPatchNumber = -1, bool relativeLocation = false)
+        int serverErrorOnPatchNumber = -1, int refuseFromPatchNumber = -1, bool relativeLocation = false,
+        int refuseCreationWithStatus = 0)
     {
         lock (_sync)
         {
+            _refuseCreationWithStatus = refuseCreationWithStatus;
             _requests.Clear();
             _requestLines.Clear();
             _relativeLocation = relativeLocation;
@@ -136,6 +138,8 @@ public sealed class TusTestServer : IDisposable
             _metadataHeader = string.Empty;
         }
     }
+
+    private int _refuseCreationWithStatus;
 
     public void Dispose()
     {
@@ -185,6 +189,24 @@ public sealed class TusTestServer : IDisposable
                 _requests.Add(("POST", null, 0));
                 _declaredLength = long.Parse(request.Headers["Upload-Length"] ?? "0");
                 _metadataHeader = request.Headers["Upload-Metadata"] ?? string.Empty;
+            }
+
+            int refuse;
+            lock (_sync)
+            {
+                refuse = _refuseCreationWithStatus;
+            }
+
+            if (refuse != 0)
+            {
+                // As tusdotnet answers a refused creation (FailRequest): the status and a text body.
+                response.StatusCode = refuse;
+                response.AddHeader("Tus-Resumable", "1.0.0");
+                var refusalBody = System.Text.Encoding.UTF8.GetBytes("Metadata must include 'databaseName' or 'archiveRtId'");
+                response.ContentLength64 = refusalBody.Length;
+                await response.OutputStream.WriteAsync(refusalBody);
+                response.Close();
+                return;
             }
 
             response.StatusCode = (int)HttpStatusCode.Created;

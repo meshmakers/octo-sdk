@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Text.Json;
 using GraphQL;
 using GraphQL.Types;
+using Meshmakers.Octo.Sdk.ServiceClient;
 using Meshmakers.Octo.Sdk.ServiceClient.AssetRepositoryServices.Tenants;
 using Meshmakers.Octo.Sdk.ServiceClient.AssetRepositoryServices.Tenants.Methods;
 
@@ -252,6 +253,90 @@ public class AsyncMethodClientTests : IClassFixture<MethodClientRuntimeTests.Loo
 
         Assert.True(result.IsSuccess);
         Assert.Equal([TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(5)], time.Delays);
+    }
+
+    private const string GoneTenant = """{"message":"Tenant 'customer' does not exist."}""";
+
+    [Fact]
+    public async Task WaitForOperation_ToleratedTenantGap_ReadsAgain_AndTheFinalStateComesFromTheOperation()
+    {
+        // AB#10950: while a restore replaces the caller's own tenant the asset repository answers 404 "tenant does not
+        // exist"; the wait reads again and returns what the operation says afterwards.
+        _service.RespondInOrder((200, Recorded("operation-running")), (404, GoneTenant), (404, GoneTenant),
+            (200, Recorded("operation-succeeded")));
+        var time = new AdvancingTimeProvider();
+
+        var result = await WaitAsync(Handle(retryAfterSeconds: 5), null, new CkOperationWaitOptions
+        {
+            TimeProvider = time,
+            ToleratedReadFailure = e => CkOperationReadFailures.IsTenantDoesNotExist(e, "customer")
+        }, TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(4, _service.Bodies.Count);
+    }
+
+    [Fact]
+    public async Task WaitForOperation_ToleratedTenantGap_ThenFailed_IsTheDeclaredError_NeverAssumedSuccess()
+    {
+        _service.RespondInOrder((404, GoneTenant), (200, Failed("DUMP_FAILED", ("jobId", "j1"))));
+
+        var result = await WaitAsync(Handle(retryAfterSeconds: 1), null, new CkOperationWaitOptions
+        {
+            TimeProvider = new AdvancingTimeProvider(),
+            ToleratedReadFailure = e => CkOperationReadFailures.IsTenantDoesNotExist(e, "customer")
+        }, TestContext.Current.CancellationToken);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("DUMP_FAILED", result.Error!.Code);
+    }
+
+    [Theory]
+    [InlineData(404, """{"message":"Not found"}""")]
+    [InlineData(404, """{"message":"Tenant 'other' does not exist."}""")]
+    [InlineData(500, """{"message":"Tenant 'customer' does not exist."}""")]
+    public async Task WaitForOperation_AnyOtherReadFailure_EndsTheWaitAsBefore(int status, string body)
+    {
+        _service.RespondInOrder((status, body), (200, Recorded("operation-succeeded")));
+
+        await Assert.ThrowsAsync<ServiceClientException>(() => WaitAsync(Handle(retryAfterSeconds: 1), null,
+            new CkOperationWaitOptions
+            {
+                TimeProvider = new AdvancingTimeProvider(),
+                ToleratedReadFailure = e => CkOperationReadFailures.IsTenantDoesNotExist(e, "customer")
+            }, TestContext.Current.CancellationToken));
+        Assert.Single(_service.Bodies);
+    }
+
+    [Fact]
+    public async Task WaitForOperation_TenantGapWithoutTolerance_EndsTheWaitAsBefore()
+    {
+        _service.RespondInOrder((404, GoneTenant), (200, Recorded("operation-succeeded")));
+
+        await Assert.ThrowsAsync<ServiceClientException>(() => WaitAsync(Handle(retryAfterSeconds: 1), null,
+            new CkOperationWaitOptions { TimeProvider = new AdvancingTimeProvider() }, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task WaitForOperation_TenantGapLongerThanTheTolerance_ThrowsAndNamesTheOperation()
+    {
+        _service.Respond(404, GoneTenant);
+        var time = new AdvancingTimeProvider();
+
+        var e = await Assert.ThrowsAsync<CkOperationReadFailureToleranceExceededException>(() => WaitAsync(
+            Handle(retryAfterSeconds: 5), null, new CkOperationWaitOptions
+            {
+                TimeProvider = time,
+                ToleratedReadFailure = ex => CkOperationReadFailures.IsTenantDoesNotExist(ex, "customer"),
+                ReadFailureTolerance = TimeSpan.FromSeconds(12)
+            }, TestContext.Current.CancellationToken));
+
+        Assert.Equal("cff5f253aebe408c9b170bcf4922975b", e.OperationId);
+        Assert.Equal(TimeSpan.FromSeconds(12), e.Tolerance);
+        Assert.Contains("state is unknown", e.Message, StringComparison.Ordinal);
+        Assert.IsType<ServiceClientException>(e.InnerException);
+        // Failed reads at 5, 10, 15 and 20 s: at 20 s the reads have failed for 15 s (>= 12 s) and the wait gives up.
+        Assert.Equal(4, _service.Bodies.Count);
     }
 
     [Fact]

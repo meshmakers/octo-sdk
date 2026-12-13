@@ -6,6 +6,31 @@ Notable changes of the Octo SDK. Versions come from the release pipeline; entrie
 
 ### Added
 
+- AB#10950: a refused tus creation (`UploadModelFileWithTusAsync`, `RestoreRepositoryWithTusAsync`, the archive upload)
+  throws `ServiceClientResultException` with the answer's status instead of BirdMessenger's `TusException`.
+- AB#10950: `CkOperationWaitOptions.ToleratedReadFailure` / `ReadFailureTolerance` (default none / 10 minutes) let a
+  wait for an operation read again through an expected failure, bounded in time, with
+  `CkOperationReadFailureToleranceExceededException` when it lasts longer; `CkOperationReadFailures.IsTenantDoesNotExist`
+  matches only the 404 `Tenant '<id>' does not exist.` of that tenant (restore of the caller's own tenant).
+- AB#10950: `CkModelCompileFailedException` (a `ServiceClientResultException`, status 400): `ImportCkModelAsync` throws it
+  for `400 CK_MODEL_COMPILE_FAILED` with the detail, file name and every finding (`Errors`, `Warnings`); the body stays in
+  `ResponseContent`, only the exception message changes from the raw body to `CK_MODEL_COMPILE_FAILED: <detail>`.
+  `FromMethodError(CkMethodError)` gives the same exception for the error of `ImportCk-1` (parameters `errors`,
+  `warnings`, `fileName`, `message`); an older bot service without them gives `null`.
+- AB#10950: `CkUpgradeBlockedException.FromMethodError(CkMethodError)` turns a `CK_UPGRADE_BLOCKED` refusal of the bot's
+  import methods (error parameters `blockers`, `updateSet`, `message`) into the same exception as the REST 409, so
+  clients print the same blocker list. Additive.
+- AB#10950 (Feature AB#5706): tests prove the typed clients of the asynchronous import methods of
+  `System.Bot/TenantRepository` (System.Bot 3.10.0: `ImportCk-1`, `ImportFromCatalog-1`, `ImportRt-1`): the generator
+  emits `ImportCkAsync`, `ImportFromCatalogAsync` (model list as `IReadOnlyList<string>`) and `ImportRtAsync` (strategy
+  enum), each returning a `CkOperationHandle<T>` with the declared errors, awaited with `CkOperationsClient`. No library
+  change: consumers (octo-cli, octo-mcp-service) generate the clients from their `construction-kits.yaml`.
+
+- AB#10950 (Feature AB#5706): `IBotServicesClient.UploadModelFileWithTusAsync(tenantId, filePath, …)` uploads a CK or RT
+  model file (`.zip`, `.json`, `.yaml`) to the tenant's tus endpoint of the bot service and returns the `tusFileId` of
+  `ImportCk-1` / `ImportRt-1` (metadata: tenant, file name, content type by extension as the REST multipart import).
+  Interface change: the only implementer is `BotServicesClient`.
+
 - AB#10948 (Feature AB#5706): `IBotServicesClient.DeprecatedEndpointUsed` (`BotDeprecatedEndpointEventArgs`: endpoint as
   route template and reason, never a tenant or job id) is raised for every call to the deprecated bot job API
   `system/v1/jobs` (REST wave `BotJobs1`): each `GetImportJobStatus` and each download fallback. Interface change: the

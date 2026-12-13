@@ -112,6 +112,13 @@ public class AssetServicesClient : ServiceClient, IAssetServicesClient
         using var tenantClient = await CreateTenantScopeClientAsync(tenantId);
         var response = await tenantClient.ExecuteAsync<TransferModelResponseDto>(request);
         ThrowIfUpgradeBlocked(response);
+        // AB#10950: 400 CK_MODEL_COMPILE_FAILED of a source draft carries every finding.
+        var compileFailed = CkModelCompileFailedException.TryParse(response.StatusCode, response.Content);
+        if (compileFailed != null)
+        {
+            throw compileFailed;
+        }
+
         ValidateTenantResponse(response, tenantId);
 
         if (response.Data == null)

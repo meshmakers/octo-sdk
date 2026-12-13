@@ -191,6 +191,7 @@ public class CkOperationsClient
         var startedAt = options.TimeProvider.GetUtcNow();
         CkOperation? last = null;
         var first = true;
+        DateTimeOffset? failingSince = null;
         while (true)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -222,7 +223,29 @@ public class CkOperationsClient
                 await options.BeforeReadAsync(cancellationToken);
             }
 
-            var operation = await GetOperationAsync(handle.OperationId, cancellationToken);
+            CkOperation operation;
+            try
+            {
+                operation = await GetOperationAsync(handle.OperationId, cancellationToken);
+            }
+            catch (Exception e) when (options.ToleratedReadFailure != null && e is not OperationCanceledException &&
+                                      options.ToleratedReadFailure(e))
+            {
+                // AB#10950: a failure the caller expects for a while (the asset repository answers 404 "tenant does not
+                // exist" while a restore of the caller's own tenant replaces it). The operation is read again; the final
+                // state still comes only from the operation. A failure that lasts longer than the tolerance ends the wait.
+                var now = options.TimeProvider.GetUtcNow();
+                failingSince ??= now;
+                if (now - failingSince.Value >= options.ReadFailureTolerance)
+                {
+                    throw new CkOperationReadFailureToleranceExceededException(handle.OperationId,
+                        options.ReadFailureTolerance, last, e);
+                }
+
+                continue;
+            }
+
+            failingSince = null;
             if (last == null || HasChanged(last, operation))
             {
                 progress?.Report(operation);
@@ -488,6 +511,87 @@ public sealed class CkOperationWaitOptions
     ///     and can be read again with its id. Must be positive.
     /// </summary>
     public TimeSpan? Timeout { get; init; }
+
+    /// <summary>
+    ///     A read failure the wait tolerates for at most <see cref="ReadFailureTolerance" /> (AB#10950); <c>null</c>
+    ///     (default) tolerates none, so every failed read ends the wait. Keep it narrow: a tolerated failure is read again,
+    ///     it never counts as a result, and the final state still comes only from the operation. Example: a restore of the
+    ///     caller's own tenant, during which the asset repository answers 404 "tenant does not exist"
+    ///     (<see cref="CkOperationReadFailures.IsTenantDoesNotExist" />). Cancellation is never tolerated.
+    /// </summary>
+    public Func<Exception, bool>? ToleratedReadFailure { get; init; }
+
+    /// <summary>
+    ///     How long reads may fail in a row with a <see cref="ToleratedReadFailure" /> before the wait throws
+    ///     <see cref="CkOperationReadFailureToleranceExceededException" />; default 10 minutes, measured from the first failed
+    ///     read of the row. A successful read starts the count again. <see cref="Timeout" /> still applies.
+    /// </summary>
+    public TimeSpan ReadFailureTolerance { get; init; } = TimeSpan.FromMinutes(10);
+}
+
+/// <summary>
+///     Read failures a wait may tolerate (<see cref="CkOperationWaitOptions.ToleratedReadFailure" />, AB#10950).
+/// </summary>
+public static class CkOperationReadFailures
+{
+    /// <summary>
+    ///     True only for the answer the tenant routing gives while <paramref name="tenantId" /> does not exist: HTTP 404 with
+    ///     the message <c>Tenant '&lt;tenantId&gt;' does not exist.</c> (a restore of the tenant drops and re-attaches it).
+    ///     Every other 404, another tenant's message and every other status is false.
+    /// </summary>
+    /// <param name="exception">The exception of the failed read (searched with its inner exceptions)</param>
+    /// <param name="tenantId">The tenant whose absence is expected</param>
+    public static bool IsTenantDoesNotExist(Exception exception, string tenantId)
+    {
+        ArgumentNullException.ThrowIfNull(exception);
+        ArgumentException.ThrowIfNullOrWhiteSpace(tenantId);
+        var expected = $"Tenant '{tenantId}' does not exist.";
+        for (var e = exception; e != null; e = e.InnerException)
+        {
+            if (e is GraphQL.Client.Http.GraphQLHttpRequestException http &&
+                http.StatusCode == global::System.Net.HttpStatusCode.NotFound)
+            {
+                return http.Content?.Contains(expected, StringComparison.OrdinalIgnoreCase) == true;
+            }
+        }
+
+        return false;
+    }
+}
+
+/// <summary>
+///     Reads of an operation failed with a tolerated failure (<see cref="CkOperationWaitOptions.ToleratedReadFailure" />)
+///     for longer than <see cref="CkOperationWaitOptions.ReadFailureTolerance" /> (AB#10950). Only the wait ended: the
+///     state of the operation is unknown; read it again with <see cref="OperationId" />.
+/// </summary>
+[Serializable]
+public class CkOperationReadFailureToleranceExceededException : TimeoutException
+{
+    /// <summary>
+    ///     Creates the exception.
+    /// </summary>
+    /// <param name="operationId">The id of the operation</param>
+    /// <param name="tolerance">How long the reads were allowed to fail</param>
+    /// <param name="lastOperation">The operation as last read, <c>null</c> when the wait read it not once</param>
+    /// <param name="inner">The last failure</param>
+    public CkOperationReadFailureToleranceExceededException(string operationId, TimeSpan tolerance,
+        CkOperation? lastOperation, Exception inner)
+        : base($"The operation {operationId} could not be read for {tolerance} ({inner.Message}); its state is unknown, " +
+               "read it again with its id.", inner)
+    {
+        OperationId = operationId;
+        Tolerance = tolerance;
+        LastOperation = lastOperation;
+    }
+
+    /// <summary>The id of the operation.</summary>
+    public string OperationId { get; }
+
+    /// <summary>How long the reads were allowed to fail.</summary>
+    public TimeSpan Tolerance { get; }
+
+    /// <summary>The operation as last read, <c>null</c> when the wait read it not once.</summary>
+    public CkOperation? LastOperation { get; }
 }
 
 /// <summary>

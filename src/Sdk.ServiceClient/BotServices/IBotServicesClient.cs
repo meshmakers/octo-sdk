@@ -229,6 +229,22 @@ public interface IBotServicesClient : IServiceClient
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    ///     AB#10950: uploads a CK or RT model file (<c>.zip</c>, <c>.json</c> or <c>.yaml</c>) to the tenant's tus endpoint
+    ///     <c>{tenantId}/v1/tus-upload</c> of the bot service and returns the tus file id, the <c>tusFileId</c> of the
+    ///     asynchronous methods <c>System.Bot/TenantRepository.ImportCk-1</c> and <c>ImportRt-1</c>. The upload metadata
+    ///     carries the tenant, the file name and the content type by extension (as the REST multipart import).
+    /// </summary>
+    /// <param name="tenantId">The tenant the model is imported into.</param>
+    /// <param name="filePath">Local path to the model file.</param>
+    /// <param name="progressCallback">Optional callback reporting upload progress (0.0 to 1.0).</param>
+    /// <param name="cancellationToken">A cancellation token.</param>
+    /// <returns>The tus file id of the completed upload.</returns>
+    /// <exception cref="ServiceClientException">The file is not a <c>.zip</c>, <c>.json</c> or <c>.yaml</c> file.</exception>
+    Task<string> UploadModelFileWithTusAsync(string tenantId, string filePath,
+        Action<double>? progressCallback = null,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     ///     Starts the archive data import job (<c>{tenantId}/v1/jobs/import-archive-data-from-upload</c>) from an upload
     ///     made with <see cref="UploadArchiveDataWithTusAsync" /> (AB#8447).
     /// </summary>
