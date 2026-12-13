@@ -54,6 +54,10 @@ public interface IAssetServicesClient : IServiceClient
     /// <exception cref="CkUpgradeBlockedException">
     ///     The guard refused the file (only with <paramref name="forceBreakingUpdate" /> false); nothing was imported.
     /// </exception>
+    /// <exception cref="CkModelCompileFailedException">
+    ///     The file is a source draft that does not compile (<c>400 CK_MODEL_COMPILE_FAILED</c>, every finding);
+    ///     nothing was imported.
+    /// </exception>
     Task<string> ImportCkModelAsync(string tenantId, string ckModelFilePath, bool forceBreakingUpdate);
 
     /// <summary>

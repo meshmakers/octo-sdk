@@ -6,6 +6,11 @@ Notable changes of the Octo SDK. Versions come from the release pipeline; entrie
 
 ### Added
 
+- AB#10950: `CkModelCompileFailedException` (a `ServiceClientResultException`, status 400): `ImportCkModelAsync` throws it
+  for `400 CK_MODEL_COMPILE_FAILED` with the detail, file name and every finding (`Errors`, `Warnings`); the body stays in
+  `ResponseContent`, only the exception message changes from the raw body to `CK_MODEL_COMPILE_FAILED: <detail>`.
+  `FromMethodError(CkMethodError)` gives the same exception for the error of `ImportCk-1` (parameters `errors`,
+  `warnings`, `fileName`, `message`); an older bot service without them gives `null`.
 - AB#10950: `CkUpgradeBlockedException.FromMethodError(CkMethodError)` turns a `CK_UPGRADE_BLOCKED` refusal of the bot's
   import methods (error parameters `blockers`, `updateSet`, `message`) into the same exception as the REST 409, so
   clients print the same blocker list. Additive.
