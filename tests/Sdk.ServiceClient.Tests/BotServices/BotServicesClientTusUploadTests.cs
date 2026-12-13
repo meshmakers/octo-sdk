@@ -159,6 +159,42 @@ public class BotServicesClientTusUploadTests : IClassFixture<TusTestServer>
         Assert.DoesNotContain(_server.RequestLines, l => l.Contains("/jobs/", StringComparison.Ordinal));
     }
 
+    [Theory]
+    [InlineData(".yaml", "application/x-yaml")]
+    [InlineData(".JSON", "application/json")]
+    [InlineData(".zip", "application/zip")]
+    public async Task UploadModelFileWithTusAsync_SendsNameAndContentType_AndStartsNothing(string extension,
+        string contentType)
+    {
+        // AB#10950: the tusFileId of ImportCk-1 / ImportRt-1; the bot reads file name and content type from the metadata.
+        _server.Configure(relativeLocation: true);
+        using var file = TempFile.WithRandomContent(extension, 100);
+        var client = CreateClient();
+
+        var tusFileId = await client.UploadModelFileWithTusAsync("acme", file.Path,
+            cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.Equal(TusTestServer.TusFileId, tusFileId);
+        var metadata = _server.UploadMetadata.Split(',').Select(p => p.Split(' '))
+            .ToDictionary(p => p[0], p => System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(p[1])));
+        Assert.Equal("acme", metadata["tenantId"]);
+        Assert.Equal(Path.GetFileName(file.Path), metadata["fileName"]);
+        Assert.Equal(contentType, metadata["contentType"]);
+        Assert.DoesNotContain(_server.RequestLines, l => l.Contains("/jobs/", StringComparison.Ordinal));
+        Assert.DoesNotContain(_server.RequestLines, l => l.Contains("/models/", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public async Task UploadModelFileWithTusAsync_RefusesAnUnsupportedFile()
+    {
+        using var file = TempFile.WithRandomContent(".txt", 10);
+        var client = CreateClient();
+
+        await Assert.ThrowsAsync<ServiceClientException>(() => client.UploadModelFileWithTusAsync("acme", file.Path,
+            cancellationToken: TestContext.Current.CancellationToken));
+        Assert.Empty(_server.RequestLines);
+    }
+
     [Fact]
     public async Task StartFromUpload_PostsToTheTenantJobRoutes()
     {

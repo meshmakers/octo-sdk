@@ -563,6 +563,39 @@ public class BotServicesClient : ServiceClient, IBotServicesClient
     }
 
     /// <inheritdoc />
+    public async Task<string> UploadModelFileWithTusAsync(string tenantId, string filePath,
+        Action<double>? progressCallback = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentValidation.ValidateString(nameof(tenantId), tenantId);
+        ArgumentValidation.ValidateExistingFile(nameof(filePath), filePath);
+
+        var contentType = ModelFileContentType(filePath) ??
+                          throw new ServiceClientException($"'{filePath}' is not a supported file.");
+
+        var fileInfo = new FileInfo(filePath);
+        var metadata = new MetadataCollection
+        {
+            ["tenantId"] = tenantId,
+            ["fileName"] = fileInfo.Name,
+            ["contentType"] = contentType
+        };
+
+        return await UploadWithTusAsync(BuildTusUploadUri(tenantId), metadata, fileInfo, progressCallback,
+            cancellationToken);
+    }
+
+    /// <summary>The content type of a CK or RT model file by extension, as the REST multipart import sends it.</summary>
+    internal static string? ModelFileContentType(string filePath) =>
+        Path.GetExtension(filePath).ToLowerInvariant() switch
+        {
+            ".zip" => MimeTypes.MimeTypeZip,
+            ".json" => MimeTypes.MimeTypeJson,
+            ".yaml" => MimeTypes.MimeTypeYaml,
+            _ => null
+        };
+
+    /// <inheritdoc />
     public async Task<JobResponseDto> StartImportArchiveDataFromUploadAsync(string tenantId, string tusFileId,
         string archiveRtId, ArchiveImportMode mode)
     {

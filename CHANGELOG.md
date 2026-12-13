@@ -12,6 +12,11 @@ Notable changes of the Octo SDK. Versions come from the release pipeline; entrie
   enum), each returning a `CkOperationHandle<T>` with the declared errors, awaited with `CkOperationsClient`. No library
   change: consumers (octo-cli, octo-mcp-service) generate the clients from their `construction-kits.yaml`.
 
+- AB#10950 (Feature AB#5706): `IBotServicesClient.UploadModelFileWithTusAsync(tenantId, filePath, …)` uploads a CK or RT
+  model file (`.zip`, `.json`, `.yaml`) to the tenant's tus endpoint of the bot service and returns the `tusFileId` of
+  `ImportCk-1` / `ImportRt-1` (metadata: tenant, file name, content type by extension as the REST multipart import).
+  Interface change: the only implementer is `BotServicesClient`.
+
 - AB#10948 (Feature AB#5706): `IBotServicesClient.DeprecatedEndpointUsed` (`BotDeprecatedEndpointEventArgs`: endpoint as
   route template and reason, never a tenant or job id) is raised for every call to the deprecated bot job API
   `system/v1/jobs` (REST wave `BotJobs1`): each `GetImportJobStatus` and each download fallback. Interface change: the
