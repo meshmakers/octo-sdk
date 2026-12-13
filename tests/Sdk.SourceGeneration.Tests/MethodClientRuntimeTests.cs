@@ -414,6 +414,18 @@ public class MethodClientRuntimeTests : IClassFixture<MethodClientRuntimeTests.L
             }
         }
 
+        /// <summary>AB#10950: answers the next requests with these statuses and bodies in order, then with the canned response again.</summary>
+        public void RespondInOrder(params (int Status, string Body)[] answers)
+        {
+            lock (_sync)
+            {
+                foreach (var answer in answers)
+                {
+                    _queued.Enqueue(answer);
+                }
+            }
+        }
+
         public void Dispose() => _listener.Abort();
 
         private async Task ServeAsync()

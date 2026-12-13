@@ -6,6 +6,10 @@ Notable changes of the Octo SDK. Versions come from the release pipeline; entrie
 
 ### Added
 
+- AB#10950: `CkOperationWaitOptions.ToleratedReadFailure` / `ReadFailureTolerance` (default none / 10 minutes) let a
+  wait for an operation read again through an expected failure, bounded in time, with
+  `CkOperationReadFailureToleranceExceededException` when it lasts longer; `CkOperationReadFailures.IsTenantDoesNotExist`
+  matches only the 404 `Tenant '<id>' does not exist.` of that tenant (restore of the caller's own tenant).
 - AB#10950: `CkModelCompileFailedException` (a `ServiceClientResultException`, status 400): `ImportCkModelAsync` throws it
   for `400 CK_MODEL_COMPILE_FAILED` with the detail, file name and every finding (`Errors`, `Warnings`); the body stays in
   `ResponseContent`, only the exception message changes from the raw body to `CK_MODEL_COMPILE_FAILED: <detail>`.
