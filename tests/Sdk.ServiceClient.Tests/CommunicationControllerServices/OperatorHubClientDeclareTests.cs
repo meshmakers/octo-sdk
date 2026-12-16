@@ -61,7 +61,8 @@ public class OperatorHubClientDeclareTests
     private sealed class LongPollingHubFake : IAsyncDisposable
     {
         private const char RecordSeparator = '\u001e';
-        private readonly HttpListener _listener = new();
+        private const int BindAttempts = 5;
+        private readonly HttpListener _listener;
         private readonly Channel<string> _toClient = Channel.CreateUnbounded<string>();
         private readonly TaskCompletionSource<string> _invocation =
             new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -71,15 +72,36 @@ public class OperatorHubClientDeclareTests
 
         public LongPollingHubFake()
         {
-            var probe = new TcpListener(IPAddress.Loopback, 0);
-            probe.Start();
-            var port = ((IPEndPoint)probe.LocalEndpoint).Port;
-            probe.Stop();
-
-            BaseUri = $"http://127.0.0.1:{port}/";
-            _listener.Prefixes.Add(BaseUri);
-            _listener.Start();
+            (_listener, BaseUri) = StartListenerOnAFreePort();
             _acceptLoop = Task.Run(AcceptAsync);
+        }
+
+        /// <summary>
+        /// Takes a free loopback port and binds the listener to it. Another process can take the port between the
+        /// probe and the bind; that bind fails with <see cref="HttpListenerException"/>, and a new port is tried.
+        /// </summary>
+        private static (HttpListener Listener, string BaseUri) StartListenerOnAFreePort()
+        {
+            for (var attempt = 1; ; attempt++)
+            {
+                var probe = new TcpListener(IPAddress.Loopback, 0);
+                probe.Start();
+                var port = ((IPEndPoint)probe.LocalEndpoint).Port;
+                probe.Stop();
+
+                var baseUri = $"http://127.0.0.1:{port}/";
+                var listener = new HttpListener();
+                listener.Prefixes.Add(baseUri);
+                try
+                {
+                    listener.Start();
+                    return (listener, baseUri);
+                }
+                catch (HttpListenerException) when (attempt < BindAttempts)
+                {
+                    listener.Close();
+                }
+            }
         }
 
         public string BaseUri { get; }
