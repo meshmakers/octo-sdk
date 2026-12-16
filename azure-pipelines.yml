@@ -47,7 +47,7 @@ resources:
       name: meshmakers/octo-pipeline-templates
       endpoint: meshmakers-access-token
       ref: refs/tags/tpl-v1.15.0
-    # Second alias, pinned to the tag that has the changelog steps (AB#10895): the repository's other template
+    # Second alias, pinned to the tag that has the changelog steps: the repository's other template
     # pin stays as it is until its own bump; use only for templates/steps/changelog-*.yml.
     - repository: pipelineTemplatesChangelog
       type: github
@@ -101,7 +101,7 @@ variables:
 stages:
   - stage: Build
     jobs:
-      # Changelog fragments (AB#10895): every build checks the files of changelog.d/; a tag build r<x.y.z> also opens the
+      # Changelog fragments: every build checks the files of changelog.d/; a tag build r<x.y.z> also opens the
       # release pull request that collects them (templates/steps/changelog-release-pr.yml, never a push to main). Own jobs:
       # the templates checkout moves `self`, so they must not share a job with the build.
       - job: changelog
@@ -122,6 +122,12 @@ stages:
       - ${{ if startsWith(variables['Build.SourceBranch'], 'refs/tags/r') }}:
           - job: changelog_release
             displayName: 'Changelog release pull request'
+            # Only for a green build of the tag: a release pull request for a failed build would record a release that never shipped.
+            dependsOn: buildsdk
+            condition: succeeded()
+            # A failed job here (lost agent, checkout) must not fail the tag run and abort the train; the missing pull request
+            # shows as a warning and is made by re-running this job.
+            continueOnError: true
             timeoutInMinutes: 10
             pool:
               name: meshmakers-ci-agents
