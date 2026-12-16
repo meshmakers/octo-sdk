@@ -39,6 +39,19 @@ public interface IOperatorHub
     Task UnregisterOperatorAsync();
 
     /// <summary>
+    /// Declares which workload kinds the calling operator can deploy. An operator calls it once per connection,
+    /// right after <see cref="RegisterOperatorAsync"/> and before it registers any deployment site. The controller
+    /// stores the list per connection and refuses to send a workload of a kind the owning operator did not declare
+    /// (for example <see cref="WorkloadTypeDto.AgentHost"/> to an operator that would deploy it as an adapter).
+    /// An operator that never calls it (a build that pre-dates the method) counts as supporting
+    /// <see cref="WorkloadTypeDto.Adapter"/>, <see cref="WorkloadTypeDto.Application"/> and
+    /// <see cref="WorkloadTypeDto.AdapterPool"/> only. A controller that pre-dates the method answers with a
+    /// <c>HubException</c>; the operator logs it and goes on.
+    /// </summary>
+    /// <param name="workloadTypes">Every workload kind the operator deploys with its own handling.</param>
+    Task DeclareSupportedWorkloadTypesAsync(IReadOnlyList<WorkloadTypeDto> workloadTypes);
+
+    /// <summary>
     /// Self-healing reverse-sync called by a Cloud operator after
     /// <see cref="RegisterOperatorAsync"/> on a fresh connection. The
     /// operator reports every deployment site / workload it currently has a healthy

@@ -76,6 +76,12 @@ public class OperatorHubClient : SignalRClient<OperatorHubClientOptions>, IOpera
     }
 
     /// <inheritdoc />
+    public async Task DeclareSupportedWorkloadTypesAsync(IReadOnlyList<WorkloadTypeDto> workloadTypes)
+    {
+        await HubConnection.InvokeAsync(nameof(IOperatorHub.DeclareSupportedWorkloadTypesAsync), workloadTypes);
+    }
+
+    /// <inheritdoc />
     public async Task ReportDeployedStateAsync(IReadOnlyList<OperatorDeployedDeploymentSiteReportDto> deployedDeploymentSites)
     {
         await HubConnection.InvokeAsync(nameof(IOperatorHub.ReportDeployedStateAsync), deployedDeploymentSites);
