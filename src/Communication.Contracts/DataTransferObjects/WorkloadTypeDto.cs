@@ -35,4 +35,16 @@ public enum WorkloadTypeDto
     /// that pre-dates it only uses <c>WorkloadType</c> for log output.
     /// </summary>
     AdapterPool = 2,
+
+    /// <summary>
+    /// An <c>AgentHostWorkload</c> - a pod that hosts AI agent sessions, deployed like an adapter or application
+    /// but with its own, per-workload host client as its only identity. The operator deploys it into the tenant
+    /// namespace and gives it neither the cluster's data-store credentials, the secret key ring nor the RabbitMQ
+    /// broker password, whatever the workload entity says.
+    ///
+    /// Appended, never inserted (see <see cref="AdapterPool"/>). An operator that pre-dates this value would treat
+    /// it like an adapter, so the controller sends it only to an operator that declared it with
+    /// <c>IOperatorHub.DeclareSupportedWorkloadTypesAsync</c>.
+    /// </summary>
+    AgentHost = 3,
 }
