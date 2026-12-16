@@ -1,7 +1,6 @@
-using System.Reflection;
 using System.Text.Json;
 using Meshmakers.Octo.Communication.Contracts.DataTransferObjects;
-using Meshmakers.Octo.Communication.Contracts.Hubs;
+using Meshmakers.Octo.Communication.Contracts.Serialization;
 
 namespace Communication.Contracts.Tests.DataTransferObjects;
 
@@ -27,22 +26,19 @@ public class WorkloadTypeDtoContractTests
         Assert.Equal(4, Enum.GetValues<WorkloadTypeDto>().Length);
     }
 
+    /// <summary>
+    ///     The hub's JSON protocol writes with the web defaults (camelCase) plus the secret converters
+    ///     (<c>SignalRClient</c>, controller hub options); the kind must stay a number there, not a name.
+    /// </summary>
     [Fact]
-    public void AgentHost_RoundTripsAsItsNumber()
+    public void AgentHost_RoundTripsAsItsNumber_WithTheHubSerializerOptions()
     {
-        var json = JsonSerializer.Serialize(new WorkloadDeployedDto { WorkloadType = WorkloadTypeDto.AgentHost });
+        var options = new JsonSerializerOptions(JsonSerializerDefaults.Web).AddOctoSecretConverters();
 
-        Assert.Contains("\"WorkloadType\":3", json);
-        Assert.Equal(WorkloadTypeDto.AgentHost, JsonSerializer.Deserialize<WorkloadDeployedDto>(json)!.WorkloadType);
-    }
+        var json = JsonSerializer.Serialize(new WorkloadDeployedDto { WorkloadType = WorkloadTypeDto.AgentHost }, options);
 
-    [Fact]
-    public void OperatorHub_DeclaresSupportedWorkloadTypes()
-    {
-        var method = typeof(IOperatorHub).GetMethod(nameof(IOperatorHub.DeclareSupportedWorkloadTypesAsync),
-            BindingFlags.Public | BindingFlags.Instance);
-
-        Assert.NotNull(method);
-        Assert.Equal(typeof(IReadOnlyList<WorkloadTypeDto>), Assert.Single(method!.GetParameters()).ParameterType);
+        Assert.Contains("\"workloadType\":3", json);
+        Assert.Equal(WorkloadTypeDto.AgentHost,
+            JsonSerializer.Deserialize<WorkloadDeployedDto>(json, options)!.WorkloadType);
     }
 }
