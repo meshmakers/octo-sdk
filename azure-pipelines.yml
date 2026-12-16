@@ -47,6 +47,13 @@ resources:
       name: meshmakers/octo-pipeline-templates
       endpoint: meshmakers-access-token
       ref: refs/tags/tpl-v1.15.0
+    # Second alias, pinned to the tag that has the changelog steps: the repository's other template
+    # pin stays as it is until its own bump; use only for templates/steps/changelog-*.yml.
+    - repository: pipelineTemplatesChangelog
+      type: github
+      name: meshmakers/octo-pipeline-templates
+      endpoint: meshmakers-access-token
+      ref: refs/tags/tpl-v1.21.0
     # helm-chart-build was needed for the octo-plug-simulation chart publish —
     # that chart moved to octo-communication-sdk along with the source. This
     # repo no longer touches the gh-pages chart catalog.
@@ -66,6 +73,7 @@ trigger:
       - 'README.md'
       - 'CLAUDE.md'
       - 'CHANGELOG.md'
+      - 'changelog.d/'
       - '.claude/'
       - 'docs/'
   tags:
@@ -93,6 +101,43 @@ variables:
 stages:
   - stage: Build
     jobs:
+      # Changelog fragments: every build checks the files of changelog.d/; a tag build r<x.y.z> also opens the
+      # release pull request that collects them (templates/steps/changelog-release-pr.yml, never a push to main). Own jobs:
+      # the templates checkout moves `self`, so they must not share a job with the build.
+      - job: changelog
+        displayName: 'Changelog fragments (validate)'
+        timeoutInMinutes: 10
+        pool:
+          name: meshmakers-ci-agents
+        steps:
+          - checkout: self
+            path: self
+            fetchDepth: 1
+            clean: true
+          - template: templates/steps/changelog-collect.yml@pipelineTemplatesChangelog
+            parameters:
+              mode: validate
+              repositoryPath: $(Agent.BuildDirectory)/self
+              templatesRepository: pipelineTemplatesChangelog
+      - ${{ if startsWith(variables['Build.SourceBranch'], 'refs/tags/r') }}:
+          - job: changelog_release
+            displayName: 'Changelog release pull request'
+            # Only for a green build of the tag: a release pull request for a failed build would record a release that never shipped.
+            dependsOn: buildsdk
+            condition: succeeded()
+            # A failed job here (lost agent, checkout) must not fail the tag run and abort the train; the missing pull request
+            # shows as a warning and is made by re-running this job.
+            continueOnError: true
+            timeoutInMinutes: 10
+            pool:
+              name: meshmakers-ci-agents
+            steps:
+              - template: templates/steps/changelog-release-pr.yml@pipelineTemplatesChangelog
+                parameters:
+                  githubRepository: meshmakers/octo-sdk
+                  githubToken: $(GitHubPAT)
+                  templatesRepository: pipelineTemplatesChangelog
+
       - job: buildsdk
         displayName: 'Build nuget and execute tests'
         pool:

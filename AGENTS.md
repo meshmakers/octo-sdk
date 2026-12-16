@@ -66,10 +66,10 @@ Versions come only from the pipeline: `Directory.Build.props` has no release fal
 
 - Build and all tests are green (`dotnet test Octo.Sdk.sln -c DebugL`).
 - The documentation changes with the code, in English: the doc named in the table above for the area you touched, the
-  entry under `## Unreleased` in `CHANGELOG.md` for every change a package consumer can see, and
+  changelog fragment (see "Changelog fragments" in the rules below) for every change a package consumer can see, and
   [docs/method-clients.md](docs/method-clients.md) or
   [docs/method-client-migration-guide.md](docs/method-client-migration-guide.md) for method client and obsolescence
-  changes. A `Communication.Contracts` change gets a `CHANGELOG.md` entry like any package change; hub and message
+  changes. A `Communication.Contracts` change gets a changelog fragment like any package change; hub and message
   contracts are also recorded in the routed doc ([docs/signalr-and-hubs.md](docs/signalr-and-hubs.md)).
 - Run `Test-OctoAgentDocs` (octo-tools) after changing `AGENTS.md` or `docs/`; `Test-OctoAgentDocs -Fix` regenerates
   the routing table. The shim file is generated: edit this file, not the shim.
@@ -85,6 +85,16 @@ These rules bind new and changed code. Known exceptions in existing code are nam
 - **This repository is public.** No secrets, customer or tenant names in any file, fixture or test data. No work item
   ids or internal hostnames in the documentation and in new or changed code comments and test names (work item ids stay
   in `CHANGELOG.md` entries); remove an existing one when you touch its line.
+- **Changelog fragments.** Entries are never lines in `CHANGELOG.md`: for every change a package consumer can see add
+  one new file `changelog.d/AB<id>-<slug>.md` (work item id of the branch, slug lower case with `-`). First line
+  `### Added`, `### Changed`, `### Deprecated`, `### Removed`, `### Fixed` or `### Security`, then the entry text (one
+  bullet, the work item id stays in the entry). Never edit `CHANGELOG.md` in a feature branch: two branches that each add
+  a fragment never conflict, and the release collects the fragments. The release train opens one release pull request per
+  release tag that changes only `CHANGELOG.md` (new section `## r<version> — <date>`) and deletes the collected
+  fragments; do not touch it. Check a fragment locally with
+  `python3 -I <octo-pipeline-templates>/scripts/changelog/collect.py validate`; CI runs the same check
+  (`templates/steps/changelog-collect.yml`, mode `validate`). Format: `docs/changelog-fragments.md` of
+  octo-pipeline-templates.
 - **Credentials never reach a log property, a request URL or a `DTO.ToString()`.** New client methods send passwords,
   secrets and stored secret hashes in the JSON body only; new or changed DTOs that carry a secret override `ToString`
   without it. A generated secret is returned once, to the caller that asked for it (`ApiSecretDto.ValueClearText` from
