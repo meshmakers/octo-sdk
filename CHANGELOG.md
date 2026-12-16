@@ -2,7 +2,11 @@
 
 Notable changes of the Octo SDK. Versions come from the release pipeline; entries name the work item.
 
-## Unreleased
+New entries are fragments in `changelog.d/` (see `AGENTS.md`, "Changelog fragments"); a release collects them into a
+section `## r<version> — <date>` above this one. Everything below `## Before r3.5.114` is the history written before
+the switch and stays as it was.
+
+## Before r3.5.114
 
 ### Added
 
