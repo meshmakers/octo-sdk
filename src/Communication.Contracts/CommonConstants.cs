@@ -82,6 +82,13 @@ public static class CommonConstants
     /// </summary>
     public const string WorkloadDeploymentRole = "WorkloadDeployment";
 
+    /// <summary>
+    ///     The well-known read-only tenant role (AB#11224, seeded by <c>System.Identity.Bootstrap</c>). It grants no write
+    ///     right anywhere; it is a member of the default reader set of the engine's default reader rule (AB#10501) and of
+    ///     the communication controller's reader roles (AB#11222).
+    /// </summary>
+    public const string TenantReaderRole = "TenantReader";
+
     public const string TenantOwnersGroup = "TenantOwners";
 
     /// <summary>
