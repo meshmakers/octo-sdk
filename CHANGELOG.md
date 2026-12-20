@@ -6,6 +6,20 @@ New entries are fragments in `changelog.d/` (see `AGENTS.md`, "Changelog fragmen
 section `## r<version> — <date>` above this one. Everything below `## Before r3.5.114` is the history written before
 the switch and stays as it was.
 
+## r3.5.114 — 2026-12-18
+
+### Added
+
+- **Agent host workload kind** (AB#11118): `WorkloadTypeDto.AgentHost = 3` (appended) for the new `System.Communication/AgentHostWorkload`, and `IOperatorHub.DeclareSupportedWorkloadTypesAsync(IReadOnlyList<WorkloadTypeDto>)`, with which an operator declares the workload kinds it deploys right after `RegisterOperatorAsync`. The controller sends an agent host only to an operator that declared it; an operator that never calls the method counts as supporting Adapter, Application and AdapterPool only. A controller that pre-dates the method answers with a `HubException`, which the operator logs and ignores. The wire values of `WorkloadTypeDto` are pinned by a contract test. **Breaking** for `IOperatorHub` implementers: every class that implements `IOperatorHub` (the controller's operator hub, test doubles) must add `DeclareSupportedWorkloadTypesAsync(IReadOnlyList<WorkloadTypeDto>)`, otherwise it no longer compiles against this version; `IOperatorHubClient` and `OperatorHubClient` already carry it, so callers of the client need no change.
+
+- AB#11227: `CommonConstants.TenantReaderRole` ("TenantReader"), the well-known read-only tenant role (seeded by
+  `System.Identity.Bootstrap`, AB#11224). It is part of the engine's default reader set (AB#10501) and of the
+  communication controller's reader roles (AB#11222), which now use this constant instead of their own.
+
+### Changed
+
+- **Changelog fragments** (AB#10895): new entries of this file are written as one file per change in `changelog.d/` instead of lines under `## Unreleased`, so parallel pull requests no longer conflict on `CHANGELOG.md`. The former `## Unreleased` section is now `## Before r3.5.114` with its text unchanged. CI validates the fragments; the release train opens one release pull request per release tag that collects them into `## r<version> — <date>` and deletes them. The rule is in `AGENTS.md`.
+
 ## Before r3.5.114
 
 ### Added
