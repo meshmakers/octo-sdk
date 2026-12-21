@@ -6,6 +6,12 @@ New entries are fragments in `changelog.d/` (see `AGENTS.md`, "Changelog fragmen
 section `## r<version> — <date>` above this one. Everything below `## Before r3.5.114` is the history written before
 the switch and stays as it was.
 
+## r3.5.117 — 2026-12-21
+
+### Changed
+
+- AB#11371: the template alias `pipelineTemplatesChangelog` of the CI pipeline is pinned to `tpl-v1.22.0`, so the release pull request of a release tag names the Platform Ops Sustain Feature of the quarter in force on the release date (was a fixed work item).
+
 ## r3.5.114 — 2026-12-18
 
 ### Added
