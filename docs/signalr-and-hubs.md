@@ -84,6 +84,9 @@ applies_to: **/SignalRClient.cs, **/CommunicationControllerServices/*HubClient.c
   `Communication.Contracts.Tests/MessageObjects/ExecutePipelineMethodInvocationTests.cs` (System.Text.Json,
   default and web options, both directions). This section records the contract; the change itself also
   gets a `CHANGELOG.md` entry.
+- `ExecutePipelineResponse.ErrorCode` and `.ActiveExecutionId` (optional init members) say in machine-readable form why a
+  start was refused and which execution was active. Additive in both directions: null from an older adapter, ignored by
+  an older controller (`Communication.Contracts.Tests/MessageObjects/ExecutePipelineResponseTests.cs`).
 - Adapter lifecycle: Register → Receive config → Pre-update notifications → Send results
 - `IAdapterHubCallbacks.CkModelChangedAsync(tenantId)`: controller→adapter broadcast telling
   adapters to invalidate their in-process CK model cache after a tenant update (CK model import,
