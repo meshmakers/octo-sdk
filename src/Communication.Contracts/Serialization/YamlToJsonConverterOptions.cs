@@ -27,8 +27,12 @@ public sealed class YamlToJsonConverterOptions
     /// <summary>The default for <see cref="MaxNodes" />.</summary>
     public const long DefaultMaxNodes = 200_000;
 
-    /// <summary>The default for <see cref="MaxDepth" />.</summary>
-    public const int DefaultMaxDepth = 256;
+    /// <summary>
+    ///     The default for <see cref="MaxDepth" /> and the deepest nesting the converter accepts at all. The YAML loader
+    ///     refuses more than 100 nested nodes and counts the scalar inside the innermost collection as one of them, so
+    ///     99 levels of sequences and mappings are the most that can hold a value.
+    /// </summary>
+    public const int DefaultMaxDepth = 99;
 
     /// <summary>The options with the default limits.</summary>
     public static YamlToJsonConverterOptions Default { get; } = new();
@@ -40,11 +44,14 @@ public sealed class YamlToJsonConverterOptions
     public long MaxNodes { get; init; } = DefaultMaxNodes;
 
     /// <summary>
-    ///     Maximum nesting depth of sequences and mappings, with every alias expanded where it stands. Must be
-    ///     positive and at most
-    ///     <see cref="DefaultMaxDepth" />, so that the recursive YAML loader stays far away from the end of the stack.
+    ///     Maximum nesting depth of sequences and mappings, with every alias expanded where it stands; a scalar is not a
+    ///     level of its own. Must be positive. A value above <see cref="DefaultMaxDepth" /> has the effect of
+    ///     <see cref="DefaultMaxDepth" />: the limit can be tightened, but not raised above what the YAML loader accepts.
     /// </summary>
     public int MaxDepth { get; init; } = DefaultMaxDepth;
+
+    /// <summary>The depth limit that applies: <see cref="MaxDepth" />, at most <see cref="DefaultMaxDepth" />.</summary>
+    internal int EffectiveMaxDepth => Math.Min(MaxDepth, DefaultMaxDepth);
 
     internal void Validate()
     {
@@ -53,10 +60,9 @@ public sealed class YamlToJsonConverterOptions
             throw new ArgumentOutOfRangeException(nameof(MaxNodes), MaxNodes, "MaxNodes must be positive.");
         }
 
-        if (MaxDepth is <= 0 or > DefaultMaxDepth)
+        if (MaxDepth <= 0)
         {
-            throw new ArgumentOutOfRangeException(nameof(MaxDepth), MaxDepth,
-                $"MaxDepth must be between 1 and {DefaultMaxDepth}.");
+            throw new ArgumentOutOfRangeException(nameof(MaxDepth), MaxDepth, "MaxDepth must be positive.");
         }
     }
 }
@@ -102,9 +108,17 @@ public sealed class YamlDocumentLimitExceededException : NotSupportedException
         LimitValue = limitValue;
     }
 
+    internal YamlDocumentLimitExceededException(YamlDocumentLimit limit, long limitValue, string message,
+        Exception innerException)
+        : base(message, innerException)
+    {
+        Limit = limit;
+        LimitValue = limitValue;
+    }
+
     /// <summary>The limit the document exceeded.</summary>
     public YamlDocumentLimit Limit { get; }
 
-    /// <summary>The value of that limit; 0 for <see cref="YamlDocumentLimit.Alias" />.</summary>
+    /// <summary>The value of that limit as it was applied; 0 for <see cref="YamlDocumentLimit.Alias" />.</summary>
     public long LimitValue { get; }
 }
