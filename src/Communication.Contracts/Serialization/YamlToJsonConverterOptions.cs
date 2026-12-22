@@ -18,8 +18,9 @@ namespace Meshmakers.Octo.Communication.Contracts.Serialization;
 ///         the token stream, with every alias expanded where it stands, before the document is loaded.
 ///     </para>
 ///     <para>
-///         The defaults are far above any real pipeline definition (the largest shipped pipelines have a few thousand
-///         YAML nodes and nest a few dozen levels deep).
+///         The default node limit is far above any real pipeline definition (the largest shipped pipelines have a few
+///         thousand YAML nodes). The default depth limit is the most the YAML loader accepts, about three times the
+///         depth of the deepest shipped pipelines (about 30 levels).
 ///     </para>
 /// </remarks>
 public sealed class YamlToJsonConverterOptions

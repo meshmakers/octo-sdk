@@ -345,6 +345,42 @@ public class YamlToJsonConverterLimitsTests
         }
     }
 
+    [Theory]
+    [InlineData(100)]
+    [InlineData(256)]
+    [InlineData(int.MaxValue)]
+    public void AConfiguredDepthAboveTheLoadersLimit_StillRefusesDepthAddedByAliases(int maxDepth)
+    {
+        // The loader counts an alias as one node, whatever it expands to, so the scan is the only protection of its
+        // recursive comparison of mapping keys: a configured limit must not lift it.
+        var options = new YamlToJsonConverterOptions { MaxDepth = maxDepth };
+
+        // Two links of 48 levels, the innermost sequence, the root mapping: 98 levels as a value. The second document
+        // nests every single text part below 99 levels as well and expands to 122.
+        var accepted = AliasChainAsKey(links: 2, levelsPerLink: 48).Replace("? *a2\n: 1\n", "b: *a2\n");
+        Assert.NotNull(YamlToJsonConverter.ToJsonNode(accepted, options));
+
+        var ex = AssertRefused(() => YamlToJsonConverter.ToJsonNode(AliasChainAsKey(links: 2, levelsPerLink: 60),
+            options), YamlDocumentLimit.Depth);
+        Assert.Equal(99, ex.LimitValue);
+        Assert.Null(ex.InnerException);
+
+        AssertRefused(() => YamlToJsonConverter.ToJsonNode(AliasChainAsKey(links: 200, levelsPerLink: 90), options),
+            YamlDocumentLimit.Depth);
+    }
+
+    [Fact]
+    public void AnAliasToACollection_MeetsTheDepthLimitExactly()
+    {
+        var anchor = "a: &a " + new string('[', 97) + "x" + new string(']', 97) + "\n";
+
+        // The root mapping, one sequence and the 97 anchored levels: 99.
+        Assert.Equal(98, CollectionLevels(YamlToJsonConverter.ToJsonNode(anchor + "b: [ *a ]\n")!["b"]));
+
+        var ex = AssertRefused(() => YamlToJsonConverter.ToJsonNode(anchor + "b: [[ *a ]]\n"), YamlDocumentLimit.Depth);
+        Assert.Equal(99, ex.LimitValue);
+    }
+
     [Fact]
     public void AnAliasToAScalarAtTheDepthLimit_IsConverted()
     {
@@ -364,6 +400,18 @@ public class YamlToJsonConverterLimitsTests
         Assert.Equal(YamlDocumentLimit.Depth, ex.Limit);
         Assert.Equal(99, ex.LimitValue);
         Assert.IsType<InvalidOperationException>(ex.InnerException);
+    }
+
+    [Theory]
+    [InlineData("...\n?")]
+    [InlineData(": [\n@")]
+    public void MalformedTextTheParserRefusesWithTheSameExceptionType_IsNotReportedAsTooDeep(string yaml)
+    {
+        // The parser throws InvalidOperationException for some malformed text; the scan meets it first, so only a
+        // depth refusal of the loader is translated.
+        var ex = Assert.ThrowsAny<Exception>(() => YamlToJsonConverter.ToJsonNode(yaml));
+
+        Assert.IsNotType<YamlDocumentLimitExceededException>(ex);
     }
 
     [Fact]
