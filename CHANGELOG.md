@@ -6,6 +6,21 @@ New entries are fragments in `changelog.d/` (see `AGENTS.md`, "Changelog fragmen
 section `## r<version> — <date>` above this one. Everything below `## Before r3.5.114` is the history written before
 the switch and stays as it was.
 
+## r3.5.121 — 2026-12-23
+
+### Changed
+
+- AB#11371: the template alias `pipelineTemplatesChangelog` of the CI pipeline is pinned to `tpl-v1.22.0`, so the release pull request of a release tag names the Platform Ops Sustain Feature of the quarter in force on the release date (was a fixed work item).
+
+### Security
+
+- AB#11700: YamlDotNet is raised to 18.1.2 (GHSA-r5w3-c3gf-w53h). Its loader refuses more than 100 nested nodes, the
+  value inside the innermost collection included, so `YamlToJsonConverter` now accepts 99 levels of nested sequences and
+  mappings instead of 256 (`YamlToJsonConverterOptions.DefaultMaxDepth` is 99). A deeper document is refused with
+  `YamlDocumentLimitExceededException` (`Limit` = `Depth`, `LimitValue` = 99) before it is loaded. A `MaxDepth` above 99
+  has the effect of 99 instead of raising the limit; `ArgumentOutOfRangeException` is thrown only for a value that is not
+  positive (before: also above 256). `DefaultMaxDepth` is a constant, so rebuild code that reads it.
+
 ## r3.5.114 — 2026-12-18
 
 ### Added
