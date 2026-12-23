@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Text;
+using System.Text.Json.Nodes;
 using Meshmakers.Octo.Communication.Contracts.Serialization;
 
 namespace Communication.Contracts.Tests.Serialization;
@@ -217,19 +218,200 @@ public class YamlToJsonConverterLimitsTests
     [Fact]
     public void AliasNestedWithinTheDepthLimit_IsConverted()
     {
-        // Three links of 50 levels plus the key mapping: about 152 levels once expanded.
-        var node = YamlToJsonConverter.ToJsonNode(AliasChainAsKey(links: 3, levelsPerLink: 50).Replace("? *a3\n: 1\n",
+        // Three links of 30 levels, the innermost sequence and the root mapping: 92 levels once expanded.
+        var node = YamlToJsonConverter.ToJsonNode(AliasChainAsKey(links: 3, levelsPerLink: 30).Replace("? *a3\n: 1\n",
             "b: *a3\n"));
 
         Assert.NotNull(node!["b"]);
     }
 
-    [Fact]
-    public void NestingAtTheDepthLimit_IsConverted()
+    /// <summary>
+    ///     <paramref name="depth" /> nested collections: <c>map</c>, <c>seq</c> or <c>mixed</c> (alternating, the
+    ///     outermost a mapping), in block or flow style, the innermost one empty or holding a scalar.
+    /// </summary>
+    private static string Nested(int depth, string shape, bool flow, bool withValue)
     {
-        var node = YamlToJsonConverter.ToJsonNode(NestedFlowSequences(YamlToJsonConverterOptions.DefaultMaxDepth));
+        bool IsMapping(int level) => shape == "map" || (shape == "mixed" && level % 2 == 0);
 
-        Assert.NotNull(node);
+        var innermostIsMapping = IsMapping(depth - 1);
+        var yaml = new StringBuilder();
+        if (flow)
+        {
+            for (var level = 0; level < depth; level++)
+            {
+                var last = level == depth - 1;
+                yaml.Append(IsMapping(level) ? last && !withValue ? "{" : "{a: " : "[");
+            }
+
+            yaml.Append(withValue ? "1" : "");
+            for (var level = depth - 1; level >= 0; level--)
+            {
+                yaml.Append(IsMapping(level) ? '}' : ']');
+            }
+
+            return yaml.Append('\n').ToString();
+        }
+
+        // Block style has no empty collection, so the innermost empty one is written as `{}` or `[]`.
+        var blockLevels = withValue ? depth : depth - 1;
+        for (var level = 0; level < blockLevels; level++)
+        {
+            yaml.Append(' ', level * 2).Append(IsMapping(level) ? "a:\n" : "-\n");
+        }
+
+        return yaml.Append(' ', blockLevels * 2).Append(withValue ? "1" : innermostIsMapping ? "{}" : "[]")
+            .Append('\n').ToString();
+    }
+
+    public static TheoryData<string, bool, bool> NestingForms()
+    {
+        var forms = new TheoryData<string, bool, bool>();
+        foreach (var shape in new[] { "map", "seq", "mixed" })
+        {
+            foreach (var flow in new[] { false, true })
+            {
+                forms.Add(shape, flow, false);
+                forms.Add(shape, flow, true);
+            }
+        }
+
+        return forms;
+    }
+
+    private static int CollectionLevels(JsonNode? node)
+    {
+        var levels = 0;
+        while (node is JsonObject or JsonArray)
+        {
+            levels++;
+            node = node is JsonObject obj ? obj.FirstOrDefault().Value : node.AsArray().FirstOrDefault();
+        }
+
+        return levels;
+    }
+
+    [Theory]
+    [MemberData(nameof(NestingForms))]
+    public void NestingAtTheDepthLimit_IsConverted(string shape, bool flow, bool withValue)
+    {
+        var node = YamlToJsonConverter.ToJsonNode(Nested(99, shape, flow, withValue));
+
+        Assert.Equal(99, YamlToJsonConverterOptions.DefaultMaxDepth);
+        Assert.Equal(99, CollectionLevels(node));
+    }
+
+    [Theory]
+    [MemberData(nameof(NestingForms))]
+    public void NestingOneAboveTheDepthLimit_IsRefusedByTheScan(string shape, bool flow, bool withValue)
+    {
+        var yaml = Nested(100, shape, flow, withValue);
+
+        var ex = AssertRefused(() => YamlToJsonConverter.ToJsonNode(yaml), YamlDocumentLimit.Depth);
+
+        Assert.Equal(99, ex.LimitValue);
+        Assert.Contains("the limit is 99.", ex.Message);
+        // No inner exception: the scan refused, not the loader.
+        Assert.Null(ex.InnerException);
+    }
+
+    [Theory]
+    [MemberData(nameof(NestingForms))]
+    public void NestingFarAboveTheDepthLimit_IsRefusedByTheScan(string shape, bool flow, bool withValue)
+    {
+        var yaml = Nested(2_000, shape, flow, withValue);
+
+        var ex = AssertRefused(() => YamlToJsonConverter.ToJsonNodeAutoDetect(yaml), YamlDocumentLimit.Depth);
+
+        Assert.Null(ex.InnerException);
+    }
+
+    [Theory]
+    [InlineData(100)]
+    [InlineData(256)]
+    [InlineData(int.MaxValue)]
+    public void AConfiguredDepthAboveTheLoadersLimit_StillRefusesWithTheCodedException(int maxDepth)
+    {
+        var options = new YamlToJsonConverterOptions { MaxDepth = maxDepth };
+
+        Assert.NotNull(YamlToJsonConverter.ToJsonNode(Nested(99, "map", flow: false, withValue: true), options));
+
+        // 100 levels with a value are what the loader itself refuses with a bare InvalidOperationException.
+        foreach (var depth in new[] { 100, 101, 2_000 })
+        {
+            var yaml = Nested(depth, "map", flow: false, withValue: true);
+            var ex = AssertRefused(() => YamlToJsonConverter.ToJsonNode(yaml, options), YamlDocumentLimit.Depth);
+            Assert.Equal(99, ex.LimitValue);
+            Assert.Null(ex.InnerException);
+        }
+    }
+
+    [Theory]
+    [InlineData(100)]
+    [InlineData(256)]
+    [InlineData(int.MaxValue)]
+    public void AConfiguredDepthAboveTheLoadersLimit_StillRefusesDepthAddedByAliases(int maxDepth)
+    {
+        // The loader counts an alias as one node, whatever it expands to, so the scan is the only protection of its
+        // recursive comparison of mapping keys: a configured limit must not lift it.
+        var options = new YamlToJsonConverterOptions { MaxDepth = maxDepth };
+
+        // Two links of 48 levels, the innermost sequence, the root mapping: 98 levels as a value. The second document
+        // nests every single text part below 99 levels as well and expands to 122.
+        var accepted = AliasChainAsKey(links: 2, levelsPerLink: 48).Replace("? *a2\n: 1\n", "b: *a2\n");
+        Assert.NotNull(YamlToJsonConverter.ToJsonNode(accepted, options));
+
+        var ex = AssertRefused(() => YamlToJsonConverter.ToJsonNode(AliasChainAsKey(links: 2, levelsPerLink: 60),
+            options), YamlDocumentLimit.Depth);
+        Assert.Equal(99, ex.LimitValue);
+        Assert.Null(ex.InnerException);
+
+        AssertRefused(() => YamlToJsonConverter.ToJsonNode(AliasChainAsKey(links: 200, levelsPerLink: 90), options),
+            YamlDocumentLimit.Depth);
+    }
+
+    [Fact]
+    public void AnAliasToACollection_MeetsTheDepthLimitExactly()
+    {
+        var anchor = "a: &a " + new string('[', 97) + "x" + new string(']', 97) + "\n";
+
+        // The root mapping, one sequence and the 97 anchored levels: 99.
+        Assert.Equal(98, CollectionLevels(YamlToJsonConverter.ToJsonNode(anchor + "b: [ *a ]\n")!["b"]));
+
+        var ex = AssertRefused(() => YamlToJsonConverter.ToJsonNode(anchor + "b: [[ *a ]]\n"), YamlDocumentLimit.Depth);
+        Assert.Equal(99, ex.LimitValue);
+    }
+
+    [Fact]
+    public void AnAliasToAScalarAtTheDepthLimit_IsConverted()
+    {
+        // The loader counts the alias itself as a node: the root mapping, 98 sequences and the alias are 100.
+        var yaml = "v: &v 1\nd: " + new string('[', 98) + " *v " + new string(']', 98) + "\n";
+
+        Assert.Equal(98, CollectionLevels(YamlToJsonConverter.ToJsonNode(yaml)!["d"]));
+    }
+
+    [Fact]
+    public void TheLoadersOwnDepthRefusal_ReachesTheCallerAsTheCodedException()
+    {
+        // Past the scan, straight into the loader: the net for a loader that counts differently than the scan.
+        var ex = Assert.Throws<YamlDocumentLimitExceededException>(() => YamlToJsonConverter.Load(
+            Nested(100, "map", flow: false, withValue: true), YamlToJsonConverterOptions.Default));
+
+        Assert.Equal(YamlDocumentLimit.Depth, ex.Limit);
+        Assert.Equal(99, ex.LimitValue);
+        Assert.IsType<InvalidOperationException>(ex.InnerException);
+    }
+
+    [Theory]
+    [InlineData("...\n?")]
+    [InlineData(": [\n@")]
+    public void MalformedTextTheParserRefusesWithTheSameExceptionType_IsNotReportedAsTooDeep(string yaml)
+    {
+        // The parser throws InvalidOperationException for some malformed text; the scan meets it first, so only a
+        // depth refusal of the loader is translated.
+        var ex = Assert.ThrowsAny<Exception>(() => YamlToJsonConverter.ToJsonNode(yaml));
+
+        Assert.IsNotType<YamlDocumentLimitExceededException>(ex);
     }
 
     [Fact]
@@ -279,7 +461,7 @@ public class YamlToJsonConverterLimitsTests
     [InlineData(0, 10)]
     [InlineData(-1, 10)]
     [InlineData(10, 0)]
-    [InlineData(10, YamlToJsonConverterOptions.DefaultMaxDepth + 1)]
+    [InlineData(10, -1)]
     public void InvalidOptions_AreRejected(long maxNodes, int maxDepth)
     {
         var options = new YamlToJsonConverterOptions { MaxNodes = maxNodes, MaxDepth = maxDepth };

@@ -106,8 +106,7 @@ public static class YamlToJsonConverter
         // copies. The scan refuses both on the token stream, iteratively.
         Scan(yaml, options);
 
-        var stream = new YamlStream();
-        stream.Load(new StringReader(yaml));
+        var stream = Load(yaml, options);
 
         if (stream.Documents.Count == 0)
         {
@@ -122,6 +121,29 @@ public static class YamlToJsonConverter
 
         var budget = new NodeBudget(options);
         return ConvertNode(stream.Documents[0].RootNode, 0, budget);
+    }
+
+    /// <summary>
+    ///     Loads <paramref name="yaml" /> with the depth protection of the YAML loader left at its default. The scan
+    ///     refuses a document before that protection strikes; should the two ever count differently, the loader's
+    ///     refusal still reaches the caller as <see cref="YamlDocumentLimitExceededException" />.
+    /// </summary>
+    internal static YamlStream Load(string yaml, YamlToJsonConverterOptions options)
+    {
+        var stream = new YamlStream();
+        try
+        {
+            stream.Load(new StringReader(yaml));
+        }
+        catch (InvalidOperationException e)
+        {
+            // The loader reports its depth limit as a bare InvalidOperationException. Syntax errors are
+            // YamlExceptions, and any other failure of the parser already surfaced in the scan, which
+            // reads the same tokens.
+            throw DepthLimitExceeded(options.EffectiveMaxDepth, e);
+        }
+
+        return stream;
     }
 
     /// <summary>
@@ -267,6 +289,7 @@ public static class YamlToJsonConverter
     private static void Scan(string yaml, YamlToJsonConverterOptions options)
     {
         var parser = new Parser(new StringReader(yaml));
+        var maxDepth = options.EffectiveMaxDepth;
         // Per completed anchor: its expanded size (nodes) and its expanded height (levels of
         // sequences and mappings, aliases expanded; a scalar has height 0).
         var anchors = new Dictionary<string, (long Size, int Height)>(StringComparer.Ordinal);
@@ -311,9 +334,9 @@ public static class YamlToJsonConverter
                         }
 
                         open.Push(new OpenCollection(anchor.IsEmpty ? null : anchor.Value));
-                        if (open.Count > options.MaxDepth)
+                        if (open.Count > maxDepth)
                         {
-                            throw DepthLimitExceeded(options.MaxDepth);
+                            throw DepthLimitExceeded(maxDepth);
                         }
 
                         break;
@@ -340,9 +363,9 @@ public static class YamlToJsonConverter
                         // An alias nests its anchored node where it stands: an alias chain can reach a
                         // depth no part of the text has. The loader compares mapping keys by content,
                         // recursively, so the depth must be refused here, before the load.
-                        if (open.Count + anchored.Height > options.MaxDepth)
+                        if (open.Count + anchored.Height > maxDepth)
                         {
-                            throw DepthLimitExceeded(options.MaxDepth);
+                            throw DepthLimitExceeded(maxDepth);
                         }
 
                         total += anchored.Size;
@@ -375,8 +398,14 @@ public static class YamlToJsonConverter
     }
 
     private static YamlDocumentLimitExceededException DepthLimitExceeded(int maxDepth) =>
-        new(YamlDocumentLimit.Depth, maxDepth,
-            $"The YAML document nests more than {maxDepth} levels deep (aliases expanded); the limit is {maxDepth}.");
+        new(YamlDocumentLimit.Depth, maxDepth, DepthLimitMessage(maxDepth));
+
+    private static YamlDocumentLimitExceededException DepthLimitExceeded(int maxDepth, Exception innerException) =>
+        new(YamlDocumentLimit.Depth, maxDepth, DepthLimitMessage(maxDepth), innerException);
+
+    private static string DepthLimitMessage(int maxDepth) =>
+        $"The YAML document nests sequences and mappings more than {maxDepth} levels deep (aliases expanded); the " +
+        $"limit is {maxDepth}.";
 
     private static YamlDocumentLimitExceededException NodeLimitExceeded(long maxNodes) =>
         new(YamlDocumentLimit.Nodes, maxNodes,
@@ -391,7 +420,7 @@ public static class YamlToJsonConverter
     {
         private long _used;
 
-        public int MaxDepth => options.MaxDepth;
+        public int MaxDepth => options.EffectiveMaxDepth;
 
         public void Take()
         {
