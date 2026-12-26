@@ -6,7 +6,7 @@
 
 **Architecture:** The rebase mechanics were validated on throwaway `trial/stj-rebase` branches; all conflict resolutions are recorded in git `rerere`. The real work is replaying the rebase (rerere auto-resolves the content conflicts; the modify/delete conflict needs a manual `git rm`) and then migrating master's new pipeline nodes/generators/tests to the STJ `IDataContext` API the branch introduced. `octo-sdk` is done first because `octo-mesh-adapter` consumes its `DebugL` NuGet (version `999.0.0`) from `../nuget`.
 
-**Tech Stack:** .NET 10 (`net10.0` + `netstandard2.0`), System.Text.Json (`JsonNode`/`JsonObject`/`JsonArray`), xUnit v3 + FakeItEasy, PowerShell `octo-tools` build profile, `DebugL` build configuration.
+**Tech Stack:** .NET 10 (`net11.0` + `netstandard2.0`), System.Text.Json (`JsonNode`/`JsonObject`/`JsonArray`), xUnit v3 + FakeItEasy, PowerShell `octo-tools` build profile, `DebugL` build configuration.
 
 ---
 

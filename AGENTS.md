@@ -57,7 +57,7 @@ Versions come only from the pipeline: `Directory.Build.props` has no release fal
 `-p:OctoVersion=X.Y.Z` (or `-p:OctoNugetPrivateServer=<feed>` for the main line `0.1.*`) fails fast with MSBuild error
 `OCTO0001`. Use `-c DebugL` locally.
 
-- Target frameworks: `net10.0`; the source generator targets `netstandard2.0`.
+- Target frameworks: `net11.0`; the source generator targets `netstandard2.0`.
 - `TreatWarningsAsErrors` is enabled globally.
 - Unit tests use xUnit v3 with FakeItEasy for mocking and Bogus for test data. Wire-level client tests run against a
   loopback listener, not a real service.
