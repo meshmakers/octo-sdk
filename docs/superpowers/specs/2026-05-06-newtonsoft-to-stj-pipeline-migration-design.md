@@ -37,7 +37,7 @@ For a 50 MB input document with a 10 000-element iteration, this is hundreds of 
 
 ## 4. Constraints
 
-- `Sdk.Common` continues to multi-target `net10.0` and `netstandard2.0`.
+- `Sdk.Common` continues to multi-target `net11.0` and `netstandard2.0`.
 - License-clean (MIT/Apache-2.0/BSD); no EULA on dependencies.
 - No new third-party JSONPath library — see §6.
 

@@ -5,7 +5,7 @@
     <PropertyGroup>
         <Configurations>Debug;Release;DebugL</Configurations>
         <OutputType>Exe</OutputType>
-        <TargetFramework>net10.0</TargetFramework>
+        <TargetFramework>net11.0</TargetFramework>
         <TargetFrameworks></TargetFrameworks>
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
@@ -24,7 +24,7 @@
     <ItemGroup>
         <PackageReference Include="Meshmakers.Octo.ConstructionKit.MsBuildTasks" Version="$(OctoVersion)" PrivateAssets="all" />
         <!-- AB#10858: GHSA-jhxf-6qff-p2jg; remove once the upstream package requires a patched version -->
-        <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
+        <PackageReference Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />
         <PackageReference Include="NLog" Version="6.2.2" />
         <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.23.0" />
         <ProjectReference Include="..\..\src\Communication.Contracts\Communication.Contracts.csproj" />

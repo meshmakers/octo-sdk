@@ -25,7 +25,7 @@
   - `octo-sdk/tests/Sdk.Common.Tests/Sdk.Common.Tests.csproj` (mirror test-side exclusions)
   Each rev1 task must (a) restore the file from the production exclusion list, (b) migrate it, (c) restore mirroring test exclusions when corresponding tests are re-enabled. The acceptance criterion for the merge is that **both** `<Compile Remove>` blocks are empty.
 - **Migration transformation rules:** apply the rules from Task 6.1 unless a task explicitly calls for a different shape.
-- **netstandard2.0 caveat:** `Sdk.Common` multi-targets `net10.0;netstandard2.0`. The shorthand `foreach (var (k, v) in jsonObject)` deconstruction does NOT work on netstandard2.0 — `KeyValuePair<,>` deconstruction is not in scope. Use `foreach (var kvp in jsonObject)` and reference `kvp.Key` / `kvp.Value` explicitly. This applies to every iteration over `JsonObject`, `IDictionary<,>`, etc. in code that ends up in `Sdk.Common`.
+- **netstandard2.0 caveat:** `Sdk.Common` multi-targets `net11.0;netstandard2.0`. The shorthand `foreach (var (k, v) in jsonObject)` deconstruction does NOT work on netstandard2.0 — `KeyValuePair<,>` deconstruction is not in scope. Use `foreach (var kvp in jsonObject)` and reference `kvp.Key` / `kvp.Value` explicitly. This applies to every iteration over `JsonObject`, `IDictionary<,>`, etc. in code that ends up in `Sdk.Common`.
 
 ---
 
@@ -2675,7 +2675,7 @@ git -C /Users/reimar/dev/meshmakers/branches/main/octo-sdk commit -m "refactor(p
 ```xml
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
@@ -3546,10 +3546,10 @@ Decide one of:
 ```bash
 # Build before:
 dotnet build /Users/reimar/dev/meshmakers/branches/main/octo-sdk/src/Sdk.Plug.Simulation/Sdk.Plug.Simulation.csproj -c DebugL
-cp /Users/reimar/dev/meshmakers/branches/main/octo-sdk/src/Sdk.Plug.Simulation/bin/DebugL/net10.0/pipeline-schema.json /tmp/pipeline-schema.before.json
+cp /Users/reimar/dev/meshmakers/branches/main/octo-sdk/src/Sdk.Plug.Simulation/bin/DebugL/net11.0/pipeline-schema.json /tmp/pipeline-schema.before.json
 # After this task's changes, rebuild and diff:
 dotnet build /Users/reimar/dev/meshmakers/branches/main/octo-sdk/src/Sdk.Plug.Simulation/Sdk.Plug.Simulation.csproj -c DebugL
-diff /tmp/pipeline-schema.before.json /Users/reimar/dev/meshmakers/branches/main/octo-sdk/src/Sdk.Plug.Simulation/bin/DebugL/net10.0/pipeline-schema.json
+diff /tmp/pipeline-schema.before.json /Users/reimar/dev/meshmakers/branches/main/octo-sdk/src/Sdk.Plug.Simulation/bin/DebugL/net11.0/pipeline-schema.json
 ```
 
 Investigate any non-trivial differences. Property-ordering churn is acceptable; semantic-shape changes are not.

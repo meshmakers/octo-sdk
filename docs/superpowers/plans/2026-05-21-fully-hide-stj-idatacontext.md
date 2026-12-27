@@ -6,7 +6,7 @@
 
 **Architecture:** Bottom-up across three repos that consume each other via `../nuget` (`DebugL`, `999.0.0`): add the scalar-boxing primitive in `octo-construction-kit-engine`; add the STJ-free surface (`GetValue`/`TryGet<T>`/`Select`/`SelectMatches`) to `IDataContext` in `octo-sdk` and route SDK nodes through it; migrate `octo-mesh-adapter` nodes onto the surface and rewrite report builders as typed records. Every behavior is pinned by a characterization test **before** it is touched, and the existing peak-heap benchmark gates the merge.
 
-**Tech Stack:** .NET 10 (`net10.0` + `netstandard2.0`), System.Text.Json (`JsonElement`/`JsonNode`), xUnit v3 + FluentAssertions + FakeItEasy, PowerShell `octo-tools` profile, `DebugL` build configuration.
+**Tech Stack:** .NET 10 (`net11.0` + `netstandard2.0`), System.Text.Json (`JsonElement`/`JsonNode`), xUnit v3 + FluentAssertions + FakeItEasy, PowerShell `octo-tools` profile, `DebugL` build configuration.
 
 **Spec:** `octo-sdk/docs/superpowers/specs/2026-05-21-fully-hide-stj-idatacontext-design.md`
 
