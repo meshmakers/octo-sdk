@@ -6,6 +6,27 @@ New entries are fragments in `changelog.d/` (see `AGENTS.md`, "Changelog fragmen
 section `## r<version> — <date>` above this one. Everything below `## Before r3.5.114` is the history written before
 the switch and stays as it was.
 
+## r3.6.1 — 2026-12-27
+
+### Changed
+
+- AB#9580: the SDK packages target `net11.0` only (before: `net10.0`) and reference the 11.0.x Microsoft.Extensions packages. **Breaking** for consumers: a project that still targets `net10.0` can no longer restore these packages (NU1202) and must move to `net11.0` and the .NET 11 SDK first.
+
+- AB#11371: the template alias `pipelineTemplatesChangelog` of the CI pipeline is pinned to `tpl-v1.22.0`, so the release pull request of a release tag names the Platform Ops Sustain Feature of the quarter in force on the release date (was a fixed work item).
+
+### Fixed
+
+- AB#11813: `scripts/createDocumentation.ps1` documented `Sdk.Common.Web` from `src/Sdk.Common.Web`, a project that is not in this repository (it lives in `octo-communication-sdk`, whose CI documents it), so the log showed "Assembly not found". The call is removed. The script now checks every assembly and every `mmxmldoc2md` exit code, collects the failures and fails the step once at the end; before, only the exit code of the last call counted. Pester tests: `scripts/tests/createDocumentation.Tests.ps1`.
+
+### Security
+
+- AB#11700: YamlDotNet is raised to 18.1.2 (GHSA-r5w3-c3gf-w53h). Its loader refuses more than 100 nested nodes, the
+  value inside the innermost collection included, so `YamlToJsonConverter` now accepts 99 levels of nested sequences and
+  mappings instead of 256 (`YamlToJsonConverterOptions.DefaultMaxDepth` is 99). A deeper document is refused with
+  `YamlDocumentLimitExceededException` (`Limit` = `Depth`, `LimitValue` = 99) before it is loaded. A `MaxDepth` above 99
+  has the effect of 99 instead of raising the limit; `ArgumentOutOfRangeException` is thrown only for a value that is not
+  positive (before: also above 256). `DefaultMaxDepth` is a constant, so rebuild code that reads it.
+
 ## r3.5.114 — 2026-12-18
 
 ### Added
