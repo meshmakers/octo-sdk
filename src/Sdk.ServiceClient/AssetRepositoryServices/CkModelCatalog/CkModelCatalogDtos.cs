@@ -1,5 +1,7 @@
 // ReSharper disable UnusedAutoPropertyAccessor.Global
 #pragma warning disable CS1591 // Missing XML comment for publicly visible type or member
+using System.Text.Json.Serialization;
+
 namespace Meshmakers.Octo.Sdk.ServiceClient.AssetRepositoryServices.CkModelCatalog;
 
 public class CkModelCatalogDto
@@ -100,6 +102,22 @@ public class CkModelLibraryStatusItemDto
     ///     an exact-pinned classic model, a catalog-only row, or an asset repository that predates the member.
     /// </summary>
     public bool IsRangeRetaining { get; set; }
+
+    /// <summary>
+    ///     Number of indexes the types of the installed model declare whose last build failed. Information only: it changes
+    ///     neither <see cref="ModelState" /> nor <see cref="NeedsAction" />. <c>null</c> means not known, never "none": the
+    ///     model is not installed or not <c>Available</c>, the indexes could not be read, or the asset repository predates
+    ///     the member. The null is always written, so a consumer that leaves out nulls still says "not known".
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
+    public int? FailedIndexCount { get; set; }
+
+    /// <summary>
+    ///     Number of indexes the types of the installed model declare and the database does not hold, without a recorded
+    ///     failure. <c>null</c> as for <see cref="FailedIndexCount" />.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
+    public int? MissingIndexCount { get; set; }
 }
 
 /// <summary>
