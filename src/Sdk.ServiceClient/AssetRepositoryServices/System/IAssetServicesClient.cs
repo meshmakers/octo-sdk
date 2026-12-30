@@ -369,6 +369,22 @@ public interface IAssetServicesClient : IServiceClient
     Task<CkModelLibraryStatusResponseDto> GetLibraryStatusAsync(string tenantId);
 
     /// <summary>
+    ///     Gets which indexes the CK types of a tenant declare and whether the database holds them: applied, failed or
+    ///     missing. Check <see cref="CkIndexStatesResponseDto.EvaluatedTypeCount" /> first: 0 means that nothing was checked.
+    /// </summary>
+    /// <param name="tenantId">Tenant identifier</param>
+    /// <param name="modelName">Only types of this model (name without version, case-sensitive)</param>
+    /// <param name="ckTypeId">Only this type (id without versions, e.g. <c>Energy/MeteringPoint</c>)</param>
+    /// <param name="states">
+    ///     Only indexes in these states (<see cref="CkIndexStateNames" />). Without it every declared index is returned, also
+    ///     the ones whose state is not known, which no filter value selects. The counts always cover the whole selection.
+    /// </param>
+    /// <param name="cancellationToken">Cancellation token</param>
+    /// <exception cref="CkIndexStatesUnsupportedException">The asset repository is older and has no such endpoint.</exception>
+    Task<CkIndexStatesResponseDto> GetIndexStatesAsync(string tenantId, string? modelName = null, string? ckTypeId = null,
+        IReadOnlyCollection<string>? states = null, CancellationToken cancellationToken = default);
+
+    /// <summary>
     ///     Resolves dependencies for multiple models in a single call.
     /// </summary>
     Task<BatchDependencyResolutionResponseDto> ResolveDependenciesBatchAsync(

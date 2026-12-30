@@ -50,6 +50,24 @@ public class CkModelLibraryStatusItemDtoTests
     }
 
     [Fact]
+    public void Deserialize_ReadsTheIndexCounts_AndAnOldResponseOrAnUnknownCountIsNull_NotZero()
+    {
+        var known = JsonSerializer.Deserialize<CkModelLibraryStatusItemDto>(
+            """{"name":"Basic","failedIndexCount":2,"missingIndexCount":0}""", Web)!;
+        var unknown = JsonSerializer.Deserialize<CkModelLibraryStatusItemDto>(
+            """{"name":"Basic","failedIndexCount":null,"missingIndexCount":null}""", Web)!;
+        var old = JsonSerializer.Deserialize<CkModelLibraryStatusItemDto>("""{"name":"Basic"}""", Web)!;
+
+        Assert.Equal(2, known.FailedIndexCount);
+        Assert.Equal(0, known.MissingIndexCount);
+        Assert.All([unknown, old], item =>
+        {
+            Assert.Null(item.FailedIndexCount);
+            Assert.Null(item.MissingIndexCount);
+        });
+    }
+
+    [Fact]
     public void Deserialize_UpgradeCheckResponse_ReadsBlockers_AndAnOldResponseIsNotBlocked()
     {
         var blocked = JsonSerializer.Deserialize<UpgradeCheckResponseDto>(
