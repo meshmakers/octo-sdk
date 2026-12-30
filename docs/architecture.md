@@ -52,8 +52,11 @@ JSON document a JSON Schema validates; the Communication Controller's deploy-tim
 pipeline validation use it on definitions a caller sends. Because YAML aliases share one node but the conversion copies
 it to every use site, and because the YAML loader builds its tree recursively, the converter scans the token stream
 iteratively before loading and refuses a document above the limits of `YamlToJsonConverterOptions` (default 200,000
-nodes after alias expansion, 256 levels of nesting with aliases expanded, no recursive or forward aliases) with
-`YamlDocumentLimitExceededException`. The message names the limit and never quotes the document, so a host may log it or
+nodes after alias expansion, 99 levels of nested sequences and mappings with aliases expanded, no recursive or forward
+aliases) with `YamlDocumentLimitExceededException`. The depth limit follows YamlDotNet, whose loader refuses more than
+100 nested nodes with a bare `InvalidOperationException` and counts the scalar inside the innermost collection as a
+node; the scan therefore always refuses first. `MaxDepth` can tighten the limit, a higher value has the effect of 99,
+and a depth refusal of the loader itself is translated into the same exception. The message names the limit and never quotes the document, so a host may log it or
 return it. JSON input (`ToJsonNodeAutoDetect`) goes through `JsonNode.Parse`, whose default depth limit is 64, has no
 aliases and is held to the same node limit after parsing. Tests:
 `Communication.Contracts.Tests/Serialization/YamlToJsonConverterLimitsTests`.

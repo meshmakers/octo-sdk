@@ -27,6 +27,10 @@
     </ItemGroup>
 
     <ItemGroup>
+        <InternalsVisibleTo Include="Communication.Contracts.Tests" />
+    </ItemGroup>
+
+    <ItemGroup>
         <PackageReference Include="Meshmakers.Octo.Runtime.Contracts" Version="$(OctoCoreLibVersion)" />
         <!-- Serialization/YamlToJsonConverter: pipeline definitions are authored in YAML but
              validated against a JSON Schema, and the Communication Controller and the MCP server
