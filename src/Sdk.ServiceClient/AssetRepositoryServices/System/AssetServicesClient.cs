@@ -849,6 +849,39 @@ public class AssetServicesClient : ServiceClient, IAssetServicesClient
     }
 
     /// <inheritdoc />
+    public async Task<CkIndexStatesResponseDto> GetIndexStatesAsync(string tenantId, string? modelName = null,
+        string? ckTypeId = null, IReadOnlyCollection<string>? states = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentValidation.ValidateString(nameof(tenantId), tenantId);
+        using var tenantClient = await CreateTenantScopeClientAsync(tenantId);
+        var request = new RestRequest("models/IndexStates");
+        if (!string.IsNullOrWhiteSpace(modelName))
+        {
+            request.AddQueryParameter("modelName", modelName);
+        }
+
+        if (!string.IsNullOrWhiteSpace(ckTypeId))
+        {
+            request.AddQueryParameter("ckTypeId", ckTypeId);
+        }
+
+        foreach (var state in states ?? [])
+        {
+            request.AddQueryParameter("state", state);
+        }
+
+        var response = await tenantClient.ExecuteAsync<CkIndexStatesResponseDto>(request, cancellationToken);
+        // Routing answers an unknown path without a body; a missing tenant is a 404 with a message.
+        if (response.StatusCode == HttpStatusCode.NotFound && string.IsNullOrWhiteSpace(response.Content))
+        {
+            throw new CkIndexStatesUnsupportedException(response.ErrorException);
+        }
+
+        ValidateTenantResponse(response, tenantId);
+        return response.Data ?? throw ServiceClientResultException.NoDataReturned();
+    }
+
+    /// <inheritdoc />
     public async Task<BatchDependencyResolutionResponseDto> ResolveDependenciesBatchAsync(
         string tenantId, List<ImportFromCatalogRequestDto> requests)
     {

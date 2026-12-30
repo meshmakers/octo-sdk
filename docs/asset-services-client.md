@@ -9,6 +9,18 @@ applies_to: src/Sdk.ServiceClient/{AssetRepositoryServices,TenantLifecycle}/**, 
 - `CkModelLibraryStatusItemDto` carries the tenant upgrade guard result of the offered catalog version (read-only on this DTO; the import calls below enforce it): `IsBlocked`, `Blockers` (`CkUpgradeBlockerDto`: `Dependent`, `Update`, `Kind`, `Subject`, `Code`, `Message`, `DependentIsInUpdateSet`, `SuggestedDependentUpdate`, `ResolveHint`) and `IsRangeRetaining` (installed model declares dependency ranges). A blocked row keeps `HasUpdate = true` and has `NeedsAction = false`.
 - `UpgradeCheckResponseDto` carries `IsBlocked` and `Blockers` as well; `HasBreakingChanges` stays the model's own migration verdict.
 
+**Declared index states**
+- `IAssetServicesClient.GetIndexStatesAsync(tenantId, modelName?, ckTypeId?, states?)` reads `GET {tenantId}/v1/models/IndexStates` through the
+  tenant-scope client. `EvaluatedTypeCount` 0 means that nothing was checked (misspelled name, model not `Available`); a consumer reports that as an
+  error. An index whose state is not known has `State` null and is returned only without the `states` filter; `EffectiveState` (computed) names
+  the reason, `unknown` or `noCollection`.
+- **`UnknownCount` 0 does not prove that every collection was read**: an index that is failed or missing in one collection and unread in another
+  counts as failed or missing. `CkIndexStateItemDto.HasUnreadCollection` (computed, not on the wire) tells it from the affected collections.
+- An older asset repository answers the path with 404 without a body: `CkIndexStatesUnsupportedException : ServiceClientResultException`. A 404 with a
+  body (the tenant does not exist) stays a `ServiceClientResultException`.
+- `CkModelLibraryStatusItemDto.FailedIndexCount` / `MissingIndexCount` are nullable: `null` means not known, also against an older service, never 0.
+- Tests: `CkIndexStatesTests` (loopback service), `CkModelLibraryStatusItemDtoTests`. Consumers: octo-cli `GetIndexStates` and `LibraryStatus`, the MCP server.
+
 **CK Model Catalog import enforcement (tenant upgrade guard)**
 - `ImportFromCatalogRequestDto` and `ImportFromCatalogBatchRequestDto` carry `ForceBreakingUpdate` (default `false`; override of the guard, needs the data model management policy; ignored by the read-only calls). `DependencyResolutionResponseDto` (one tree) and `BatchDependencyResolutionResponseDto` (`ModelsToImport` as one set) carry `IsBlocked` / `Blockers` so a preview agrees with the refusal.
 - `IAssetServicesClient.ImportFromCatalogAsync` (new, single model, returns `TransferModelResponseDto`) and `ImportFromCatalogBatchAsync` turn the service's `409` problem details with `code = CK_UPGRADE_BLOCKED` into `CkUpgradeBlockedException : ServiceClientResultException` (`Blockers`, `UpdateSet`, `Detail`); another 409 stays a plain `ServiceClientResultException`. A batch is refused as a whole.
