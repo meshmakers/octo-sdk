@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Meshmakers.Octo.Sdk.ServiceClient.AssetRepositoryServices.CkModelCatalog;
 
 namespace Sdk.ServiceClient.Tests.AssetRepositoryServices.CkModelCatalog;
@@ -47,6 +48,19 @@ public class CkModelLibraryStatusItemDtoTests
         Assert.Empty(old.Blockers);
         Assert.False(old.IsRangeRetaining);
         Assert.True(old.NeedsAction);
+    }
+
+    /// <summary>AB#5373: an MCP server leaves out nulls; a missing counter must not read as "none".</summary>
+    [Fact]
+    public void Serialize_WritesAnUnknownIndexCountAsNull_AlsoWhenNullsAreLeftOut()
+    {
+        var options = new JsonSerializerOptions(Web) { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull };
+
+        var json = JsonSerializer.SerializeToElement(new CkModelLibraryStatusItemDto { Name = "Basic" }, options);
+
+        Assert.Equal(JsonValueKind.Null, json.GetProperty("failedIndexCount").ValueKind);
+        Assert.Equal(JsonValueKind.Null, json.GetProperty("missingIndexCount").ValueKind);
+        Assert.False(json.TryGetProperty("resolveFailedReason", out _));
     }
 
     [Fact]
