@@ -11,4 +11,17 @@ public record ExecutePipelineResponse(
     bool IsSuccessStartingExecution,
     string? ErrorMessage,
     Guid? PipelineExecutionId,
-    DateTime? ExecutionStartTime);
+    DateTime? ExecutionStartTime)
+{
+    /// <summary>
+    /// Machine-readable reason of a refused start, for example <c>PIPELINE_RUN_ACTIVE</c>. Null when the execution
+    /// started, when the refusal has no code, and from an adapter that does not send codes yet.
+    /// </summary>
+    public string? ErrorCode { get; init; }
+
+    /// <summary>
+    /// The execution that was active when the start was refused, null when the refusal has another reason. It can be an
+    /// execution of another pipeline that never overlaps with this one.
+    /// </summary>
+    public Guid? ActiveExecutionId { get; init; }
+}
