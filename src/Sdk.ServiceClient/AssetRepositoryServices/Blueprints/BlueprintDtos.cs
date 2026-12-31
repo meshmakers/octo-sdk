@@ -1,5 +1,6 @@
 // ReSharper disable UnusedAutoPropertyAccessor.Global
 #pragma warning disable CS1591 // Missing XML comment for publicly visible type or member
+using System.Text.Json.Serialization;
 using Meshmakers.Octo.Sdk.ServiceClient.AssetRepositoryServices.CkModelCatalog;
 
 namespace Meshmakers.Octo.Sdk.ServiceClient.AssetRepositoryServices.Blueprints;
@@ -33,6 +34,12 @@ public class BlueprintApplyRequestDto
     ///     model management policy. This is not <see cref="Force" />, which only re-applies seed data.
     /// </summary>
     public bool ForceBreakingUpdate { get; set; }
+
+    /// <summary>
+    ///     Whether the values the install overwrites must be saved first (<see cref="BlueprintSnapshotOptions" />).
+    ///     <c>null</c> (default): the service decides, see there. Services without snapshots ignore the member.
+    /// </summary>
+    public string? Snapshot { get; set; }
 }
 
 public class BlueprintApplyResultDto
@@ -63,6 +70,14 @@ public class BlueprintApplyResultDto
     ///     carries no archive. Absent on older services - reads as an empty list.
     /// </summary>
     public List<BlueprintArchiveActivationDto> ArchiveActivations { get; set; } = [];
+
+    /// <summary>
+    ///     One entry per installed blueprint the install changed, with its snapshot and its verdict. Empty: it changed none,
+    ///     or the installation does not save overwritten values. <c>null</c> means <b>not known</b>: the service is older than
+    ///     the snapshots. The null is always written, so a consumer that leaves out nulls still says "not known".
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
+    public List<BlueprintSnapshotReferenceDto>? Snapshots { get; set; }
 }
 
 public class BlueprintHistoryItemDto
@@ -114,6 +129,12 @@ public class BlueprintUpdateRequestDto
     ///     model management policy. Ignored by the preview and by a dry run, which only report the blockers.
     /// </summary>
     public bool ForceBreakingUpdate { get; set; }
+
+    /// <summary>
+    ///     Whether the values the update overwrites must be saved first (<see cref="BlueprintSnapshotOptions" />).
+    ///     <c>null</c> (default): the service decides, see there. Services without snapshots ignore the member.
+    /// </summary>
+    public string? Snapshot { get; set; }
 }
 
 /// <summary>
@@ -296,6 +317,26 @@ public class BlueprintUpdateResultDto
     ///     update, kind, subject, code, resolve hint. Absent on older services - reads as an empty list.
     /// </summary>
     public List<CkUpgradeBlockerDto> Blockers { get; set; } = [];
+
+    /// <summary>
+    ///     Id of the snapshot with the overwritten values (<c>IAssetServicesClient.GetBlueprintSnapshotAsync</c>);
+    ///     <c>null</c> when none was saved, for a dry run and on older services.
+    /// </summary>
+    public string? SnapshotId { get; set; }
+
+    /// <summary>
+    ///     Whether the update can be undone, with one reason per cause. <c>null</c> means <b>not known</b>, never "yes": the
+    ///     service did not judge it, or it is older than the verdict. The null is always written, so a consumer that leaves
+    ///     out nulls still says "not known".
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
+    public BlueprintReversibilityDto? Reversibility { get; set; }
+
+    /// <summary>
+    ///     Attributes whose old value is not saved and cannot be restored. Identity only, never values. Absent on older
+    ///     services - reads as an empty list.
+    /// </summary>
+    public List<BlueprintNotRestorableAttributeDto> NotRestorable { get; set; } = [];
 }
 
 public class BlueprintUpdatePreviewDto
@@ -371,6 +412,26 @@ public class BlueprintUpdatePreviewDto
     ///     update, kind, subject, code, resolve hint. Absent on older services - reads as an empty list.
     /// </summary>
     public List<CkUpgradeBlockerDto> Blockers { get; set; } = [];
+
+    /// <summary>
+    ///     Whether the update can be undone, with one reason per cause. <c>null</c> means <b>not known</b>, never "yes": the
+    ///     service did not judge it, or it is older than the verdict. The null is always written, so a consumer that leaves
+    ///     out nulls still says "not known".
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
+    public BlueprintReversibilityDto? Reversibility { get; set; }
+
+    /// <summary>
+    ///     Why the overwritten values cannot be saved. The update is then refused unless it runs with
+    ///     <see cref="BlueprintSnapshotOptions.AllowWithout" />. <c>null</c>: no problem found, or an older service.
+    /// </summary>
+    public string? SnapshotError { get; set; }
+
+    /// <summary>
+    ///     Attributes whose old value is not saved and cannot be restored. Identity only, never values. Absent on older
+    ///     services - reads as an empty list.
+    /// </summary>
+    public List<BlueprintNotRestorableAttributeDto> NotRestorable { get; set; } = [];
 }
 
 /// <summary>

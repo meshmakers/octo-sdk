@@ -46,6 +46,22 @@ applies_to: src/Sdk.ServiceClient/{AssetRepositoryServices,TenantLifecycle}/**, 
 - `IAssetServicesClient.ApplyBlueprintAsync(tenantId, BlueprintApplyRequestDto)` (new overload; the `(tenantId, blueprintId, force)` overload calls it) and `ApplyBlueprintUpdateAsync` turn the service's `409` with `code = CK_UPGRADE_BLOCKED` into `CkUpgradeBlockedException` (same type as the imports); another 409 stays a `ServiceClientResultException`. The preview and a dry run answer 200 with `IsBlocked`.
 - Tests: `BlueprintUpgradeGuardClientTests` (loopback service). Members are optional on the wire; against an older service they read as `false` / empty.
 
+**Blueprint snapshots (can an update be undone, which values did it overwrite)**
+- `BlueprintUpdateRequestDto` and `BlueprintApplyRequestDto` carry `Snapshot` (`BlueprintSnapshotOptions`: `Required`, `AllowWithout`; default `null`).
+  Whether values are saved is a setting of the installation; where it is off, `Required` answers 400. An older service ignores the member.
+- `BlueprintUpdatePreviewDto` and `BlueprintUpdateResultDto` carry `Reversibility` (verdict with one reason per cause) and `NotRestorable`, the preview
+  also `SnapshotError`, the result `SnapshotId`. `BlueprintApplyResultDto.Snapshots` has one entry per installed blueprint the install changed.
+- **A `null` verdict means not known, never "yes".** `Reversibility` and `Snapshots` are `null` against an older service, and the null is written also by
+  a serializer that leaves out nulls. An empty `Snapshots` means that the install changed no installed blueprint or that the installation saves nothing.
+- `ListBlueprintSnapshotsAsync(tenantId, blueprintName?)` and `GetBlueprintSnapshotAsync(tenantId, snapshotId, skip, take)` read the saved values through
+  the tenant-scope client (role `DataModelManagement`). `IsIncomplete` covers the whole snapshot, not the page. In an attribute, `Before` null alone does
+  not mean "no value": look at `HadValue`, `IsWithheld` and `IsOmitted`.
+- 409 with `BLUEPRINT_UPDATE_RUNNING`, `BLUEPRINT_SNAPSHOT_TOO_LARGE` or `BLUEPRINT_SNAPSHOT_FAILED` becomes `BlueprintSnapshotException` (`Code`,
+  `BlueprintId`, `Detail`); `CK_UPGRADE_BLOCKED` stays `CkUpgradeBlockedException`. `Detail` says whether something was changed.
+- An older asset repository answers without a body, one snapshot with 404, the list with 405 (its `DELETE blueprints/{blueprintName}` matches the path):
+  both become `BlueprintSnapshotsUnsupportedException`. A 404 with a body (unknown snapshot or tenant) stays a `ServiceClientResultException`.
+- Tests: `BlueprintSnapshotClientTests` (loopback service). Consumers: the octo-cli blueprint commands and the MCP server.
+
 ## Asset Services Client — files API
 
 `IAssetServicesClient.Files` (`IFilesClient`, implementation `AssetRepositoryServices/Files/FilesClient.cs`)
