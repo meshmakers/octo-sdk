@@ -1060,6 +1060,7 @@ public class AssetServicesClient : ServiceClient, IAssetServicesClient
         request.AddJsonBody(applyRequest);
         var response = await tenantClient.ExecuteAsync<BlueprintApplyResultDto>(request);
         ThrowIfUpgradeBlocked(response);
+        ThrowIfStoppedBySnapshot(response);
         ValidateTenantResponse(response, tenantId);
         return response.Data ?? throw ServiceClientResultException.NoDataReturned();
     }
@@ -1109,10 +1110,67 @@ public class AssetServicesClient : ServiceClient, IAssetServicesClient
         request.AddJsonBody(applyRequest);
         var response = await tenantClient.ExecuteAsync<BlueprintUpdateResultDto>(request);
         ThrowIfUpgradeBlocked(response);
+        ThrowIfStoppedBySnapshot(response);
         ValidateTenantResponse(response, tenantId);
         // Services older than AB#6315 answer 204 without a body: the update succeeded (any 2xx),
         // there is just nothing to report.
         return response.Data ?? new BlueprintUpdateResultDto { Success = true };
+    }
+
+    /// <inheritdoc />
+    public async Task<List<BlueprintSnapshotDto>> ListBlueprintSnapshotsAsync(string tenantId,
+        string? blueprintName = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentValidation.ValidateString(nameof(tenantId), tenantId);
+        using var tenantClient = await CreateTenantScopeClientAsync(tenantId);
+        var request = new RestRequest("blueprints/snapshots");
+        if (!string.IsNullOrWhiteSpace(blueprintName))
+        {
+            request.AddQueryParameter("blueprintName", blueprintName);
+        }
+
+        var response = await tenantClient.ExecuteAsync<List<BlueprintSnapshotDto>>(request, cancellationToken);
+        ThrowIfSnapshotsUnsupported(response);
+        ValidateTenantResponse(response, tenantId);
+        return response.Data ?? throw ServiceClientResultException.NoDataReturned();
+    }
+
+    /// <inheritdoc />
+    public async Task<BlueprintSnapshotDetailsDto> GetBlueprintSnapshotAsync(string tenantId, string snapshotId,
+        int skip = 0, int take = 100, CancellationToken cancellationToken = default)
+    {
+        ArgumentValidation.ValidateString(nameof(tenantId), tenantId);
+        ArgumentValidation.ValidateString(nameof(snapshotId), snapshotId);
+        using var tenantClient = await CreateTenantScopeClientAsync(tenantId);
+        var request = new RestRequest("blueprints/snapshots/{snapshotId}");
+        request.AddUrlSegment("snapshotId", snapshotId);
+        request.AddQueryParameter("skip", skip.ToString());
+        request.AddQueryParameter("take", take.ToString());
+        var response = await tenantClient.ExecuteAsync<BlueprintSnapshotDetailsDto>(request, cancellationToken);
+        ThrowIfSnapshotsUnsupported(response);
+        ValidateTenantResponse(response, tenantId);
+        return response.Data ?? throw ServiceClientResultException.NoDataReturned();
+    }
+
+    private static void ThrowIfStoppedBySnapshot(RestResponse response)
+    {
+        if (BlueprintSnapshotException.TryParse(response.StatusCode, response.Content) is { } stopped)
+        {
+            throw stopped;
+        }
+    }
+
+    /// <summary>
+    ///     An older service answers without a body: 404 for one snapshot, 405 for the list, because its route
+    ///     <c>DELETE blueprints/{blueprintName}</c> matches the path. A missing tenant or snapshot is a 404 with a message.
+    /// </summary>
+    private static void ThrowIfSnapshotsUnsupported(RestResponse response)
+    {
+        if (response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.MethodNotAllowed &&
+            string.IsNullOrWhiteSpace(response.Content))
+        {
+            throw new BlueprintSnapshotsUnsupportedException(response.StatusCode, response.ErrorException);
+        }
     }
 
     /// <inheritdoc />

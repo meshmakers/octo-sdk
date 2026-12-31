@@ -466,6 +466,9 @@ public interface IAssetServicesClient : IServiceClient
     ///     unless <see cref="BlueprintApplyRequestDto.ForceBreakingUpdate" /> is set.
     /// </summary>
     /// <exception cref="CkUpgradeBlockedException">The tenant upgrade guard refused the apply; nothing was changed.</exception>
+    /// <exception cref="BlueprintSnapshotException">
+    ///     The overwritten values could not be saved, or another update of the blueprint runs.
+    /// </exception>
     Task<BlueprintApplyResultDto> ApplyBlueprintAsync(string tenantId, BlueprintApplyRequestDto request);
 
     /// <summary>
@@ -493,7 +496,35 @@ public interface IAssetServicesClient : IServiceClient
     ///     <see cref="BlueprintUpdateRequestDto.ForceBreakingUpdate" /> is set (AB#6871); a dry run reports the blockers.
     /// </summary>
     /// <exception cref="CkUpgradeBlockedException">The tenant upgrade guard refused the update; nothing was changed.</exception>
+    /// <exception cref="BlueprintSnapshotException">
+    ///     The overwritten values could not be saved, or another update of the blueprint runs.
+    /// </exception>
     Task<BlueprintUpdateResultDto> ApplyBlueprintUpdateAsync(string tenantId, BlueprintUpdateRequestDto request);
+
+    /// <summary>
+    ///     Lists the saved previous values of blueprint updates and installs, newest first, without their entities. Needs the
+    ///     tenant role <c>DataModelManagement</c>.
+    /// </summary>
+    /// <param name="tenantId">Tenant identifier</param>
+    /// <param name="blueprintName">Only snapshots of this blueprint (name without version)</param>
+    /// <param name="cancellationToken">Cancellation token</param>
+    /// <exception cref="BlueprintSnapshotsUnsupportedException">The asset repository is older and has no such endpoint.</exception>
+    Task<List<BlueprintSnapshotDto>> ListBlueprintSnapshotsAsync(string tenantId, string? blueprintName = null,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    ///     Reads one snapshot: per entity and attribute the value before the update and the value it wrote. Check
+    ///     <see cref="BlueprintSnapshotDetailsDto.IsIncomplete" />: the caller sees only what he may read. Needs the tenant role
+    ///     <c>DataModelManagement</c>.
+    /// </summary>
+    /// <param name="tenantId">Tenant identifier</param>
+    /// <param name="snapshotId">Id of the snapshot</param>
+    /// <param name="skip">Entities to skip</param>
+    /// <param name="take">Largest number of entities to return (1 to 1000)</param>
+    /// <param name="cancellationToken">Cancellation token</param>
+    /// <exception cref="BlueprintSnapshotsUnsupportedException">The asset repository is older and has no such endpoint.</exception>
+    Task<BlueprintSnapshotDetailsDto> GetBlueprintSnapshotAsync(string tenantId, string snapshotId, int skip = 0,
+        int take = 100, CancellationToken cancellationToken = default);
 
     /// <summary>
     ///     Lists every blueprint currently installed on the tenant. Distinct
