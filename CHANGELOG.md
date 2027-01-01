@@ -6,6 +6,12 @@ New entries are fragments in `changelog.d/` (see `AGENTS.md`, "Changelog fragmen
 section `## r<version> — <date>` above this one. Everything below `## Before r3.5.114` is the history written before
 the switch and stays as it was.
 
+## r3.6.3 — 2026-12-30
+
+### Changed
+
+- AB#11827: the CI pipeline pins the template alias of the release pull request step to `tpl-v1.24.0` (was `tpl-v1.22.0`), so a release tag opens a release pull request only with fragments that are on main and not yet deleted by an open release pull request (octo-pipeline-templates #101).
+
 ## r3.6.1 — 2026-12-27
 
 ### Changed
